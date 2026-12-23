@@ -20,7 +20,10 @@ export interface Monthly {
 export interface ProfitRow { jobId: string; number: number; plate: string; car: string; type: string; billedPaise: number; partsCostPaise: number; mechanicTimePaise: number; hours: number; profitPaise: number; marginPct: number; costMissing: boolean; low: boolean }
 export interface CustRow { customer: { id: string; name: string; phone?: string | null }; visits?: number; spentPaise: number; last: string; plate: string; car?: string; monthsAway?: number }
 export interface SettingsRes<T> { section: string; values: T; canEdit: boolean }
-export interface PlanInfo { plan: string; planName: string; trialDaysLeft: number; onTrial: boolean; ended?: boolean; usage: { logins: number; loginsIncluded: number | null; jobsThisMonth: number; jobsIncluded: number | null }; plans: { key: string; name: string; tag: string; pricePaise: number; jobs: number | null; logins: number | null; modules?: import("./plans").Module[] }[]; invoices: { no: string; date: string; amountPaise: number; utr: string }[] }
+export interface PlanPaymentRow { id: string; ref: string; plan: string; basePaise: number; gstPaise: number; amountPaise: number; status: "pending_check" | "paid" | "rejected"; utr: string; submittedAt: string; checkUntil: string | null; reviewedAt: string | null; rejectReason: string | null; periodFrom: string | null; periodTo: string | null; refundStatus: "asked" | "done" | "declined" | null; refundPaise: number | null; refundRef: string | null; refundedAt: string | null; refundAnswer: string | null; canAskRefund: boolean }
+export interface PlanOrder { id: string; ref: string; plan: string; basePaise: number; gstPaise: number; amountPaise: number; expiresAt: string; upiId: string; payeeName: string; note: string; upiLink: string }
+/** planEndsAt, checking, pay and payments are missing on a server older than plan payment. */
+export interface PlanInfo { planEndsAt?: string | null; checking?: { plan: string; until: string } | null; pay?: { ready: boolean; gstRate: number }; payments?: PlanPaymentRow[]; plan: string; planName: string; trialDaysLeft: number; onTrial: boolean; ended?: boolean; usage: { logins: number; loginsIncluded: number | null; jobsThisMonth: number; jobsIncluded: number | null }; plans: { key: string; name: string; tag: string; pricePaise: number; jobs: number | null; logins: number | null; modules?: import("./plans").Module[] }[]; invoices: { no: string; date: string; amountPaise: number; utr: string }[] }
 
 export interface PrivacyInfo { customers: { total: number; ownCustomers: number; customerAgreed: number; legalDuty: number; noBasisRecorded: number }; retention: { what: string; keep: string; why: string }[]; deleteRequest: { requestedAt: string; finalOn: string } | null }
 
@@ -48,6 +51,9 @@ export const team2 = {
   section: <T,>(s: string) => request<SettingsRes<T>>(`/settings/${s}`),
   saveSection: <T,>(s: string, v: Partial<T>) => request<SettingsRes<T>>(`/settings/${s}`, { method: "PUT", body: body(v) }),
   plan: () => request<PlanInfo>("/plan"),
+  planOrder: (plan: string) => request<PlanOrder>("/plan/orders", { method: "POST", body: body({ plan }) }),
+  planUtr: (id: string, utr: string) => request<PlanPaymentRow>(`/plan/orders/${id}/utr`, { method: "POST", body: body({ utr }) }),
+  planRefund: (id: string, reason: string) => request<PlanPaymentRow>(`/plan/orders/${id}/refund`, { method: "POST", body: body({ reason }) }),
 };
 export const monthName = (m: string, long = true) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: long ? "long" : "short", timeZone: "UTC" });
 export const prevMonth = (m: string) => { const [y, mo] = m.split("-").map(Number) as [number, number]; return new Date(Date.UTC(y, mo - 2, 1)).toISOString().slice(0, 7); };

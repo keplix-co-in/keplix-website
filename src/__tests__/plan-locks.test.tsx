@@ -56,7 +56,7 @@ describe("plan locks on screens", () => {
   it("has Hindi for every fixed line on the plan and staff screens", async () => {
     const { readFileSync } = await import("node:fs");
     const missing: string[] = [];
-    for (const f of ["components/PlanLocked.tsx", "app/app/settings/plan/page.tsx", "app/app/settings/limit-reached/page.tsx", "app/app/staff/page.tsx", "app/app/staff/new/page.tsx"]) {
+    for (const f of ["components/PlanLocked.tsx", "components/PlanPay.tsx", "app/app/settings/plan/page.tsx", "app/app/settings/limit-reached/page.tsx", "app/app/staff/page.tsx", "app/app/staff/new/page.tsx"]) {
       for (const m of readFileSync(`src/${f}`, "utf8").matchAll(/\btr\("((?:[^"\\]|\\.)*)"/g)) if (!HI[m[1]!]) missing.push(m[1]!);
     }
     expect([...new Set(missing)]).toEqual([]);

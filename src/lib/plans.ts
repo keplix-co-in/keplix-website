@@ -6,13 +6,20 @@ export type Module = "work" | "finance" | "stock" | "grow" | "reports" | "attend
 
 export const PLAN_NAMES: Record<string, string> = { free: "No plan", starter: "Workshop Starter", business: "Workshop Pro" };
 
-type PlanState = { plan?: string; trialEndsAt?: string | null };
+type PlanState = { plan?: string; trialEndsAt?: string | null; planEndsAt?: string | null; checkPlan?: string | null; checkUntil?: string | null };
 /** The free trial gives everything in Workshop Pro. */
 export const onTrial = (g: PlanState | undefined, now = Date.now()) => !!g?.trialEndsAt && new Date(g.trialEndsAt).getTime() > now;
+const later = (iso: string | null | undefined, now: number) => !!iso && new Date(iso).getTime() > now;
+/** The plan open right now, trial aside: the paid one until its last day (no date = no end), or the one opened while a payment is checked. */
+export const planNow = (g: PlanState | undefined, now = Date.now()): string => {
+  const paid = g?.planEndsAt && !later(g.planEndsAt, now) ? "free" : (g?.plan ?? "");
+  const checking = later(g?.checkUntil, now) ? g?.checkPlan : null;
+  return checking === "business" || (checking && paid !== "business") ? checking : paid;
+};
 /** What the garage is on right now, in words. */
-export const planTitle = (g: PlanState | undefined, now = Date.now()) => (onTrial(g, now) ? tk("Free trial") : PLAN_NAMES[g?.plan ?? ""] ?? "");
+export const planTitle = (g: PlanState | undefined, now = Date.now()) => (onTrial(g, now) ? tk("Free trial") : PLAN_NAMES[planNow(g, now)] ?? "");
 /** Staff logins besides the owner; null = no limit. */
-export const loginLimit = (g: PlanState | undefined, now = Date.now()): number | null => (g?.plan === "business" || onTrial(g, now) ? null : 5);
+export const loginLimit = (g: PlanState | undefined, now = Date.now()): number | null => (planNow(g, now) === "business" || onTrial(g, now) ? null : 5);
 
 const PAGES: [RegExp, Module][] = [
   [/^\/app\/(parts|purchases|suppliers)(\/|$)/, "stock"],

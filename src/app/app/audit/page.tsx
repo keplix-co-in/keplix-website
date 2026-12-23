@@ -18,9 +18,10 @@ const LABEL: Record<string, string> = {
   "staff.create": tk("Added a staff member"), "staff.role_change": tk("Changed someone's role"), "staff.active_change": tk("Changed someone's access"), "staff.profile_change": tk("Changed pay or details"),
   "garage.edit": tk("Changed the garage profile"), "settings.invoice.edit": tk("Changed invoice settings"), "settings.payment.edit": tk("Changed payment settings"), "settings.jobs.edit": tk("Changed job settings"), "settings.security.edit": tk("Changed security settings"), "settings.data.edit": tk("Changed data settings"), "settings.integrations.edit": tk("Changed integrations"), "settings.branches.edit": tk("Changed branches"), "privacy.export": tk("Exported a customer's data"), "privacy.erase": tk("Erased a customer's details"), "customer.import": tk("Imported customers"), "garage.bill_number": tk("Changed the next bill number"), "auth.login": tk("Logged in"), "attendance.past_change": tk("Changed a past day's attendance"),
   "cash.close": tk("Closed the day"), "expense.delete": tk("Deleted an expense"), "stock.adjust": tk("Adjusted stock"), "supplier.payment": tk("Paid a supplier"), "purchase.create": tk("Entered a purchase"), "job.advance": tk("Took an advance"),
-  "platform.plan": tk("KEPLIX changed your plan"), "platform.trial": tk("KEPLIX extended your trial"),
+  "platform.plan": tk("KEPLIX changed your plan"), "platform.trial": tk("KEPLIX extended your trial"), "platform.payment": tk("KEPLIX confirmed your plan payment"), "platform.payment_refused": tk("KEPLIX could not find your plan payment"), "platform.payment_refund": tk("KEPLIX refunded your plan payment"), "platform.refund_declined": tk("KEPLIX declined a plan refund"),
+  "settings.plan_payment": tk("Sent a plan payment for checking"), "settings.plan_refund": tk("Asked for a plan refund"),
 };
-const FIELD: Record<string, string> = { upiId: tk("UPI ID"), name: tk("Name"), phone: tk("Phone"), gstType: tk("GST type"), gstin: tk("GSTIN"), invoicePrefix: tk("Prefix"), nextBillNumber: tk("Next bill"), status: tk("Status"), active: tk("Access"), permissions: tk("Permissions"), roleId: tk("Role"), discountPaise: tk("Discount"), salaryPaise: tk("Salary"), title: tk("Title"), plan: tk("Plan"), trialEndsAt: tk("Trial ends") };
+const FIELD: Record<string, string> = { upiId: tk("UPI ID"), name: tk("Name"), phone: tk("Phone"), gstType: tk("GST type"), gstin: tk("GSTIN"), invoicePrefix: tk("Prefix"), nextBillNumber: tk("Next bill"), status: tk("Status"), active: tk("Access"), permissions: tk("Permissions"), roleId: tk("Role"), discountPaise: tk("Discount"), salaryPaise: tk("Salary"), title: tk("Title"), plan: tk("Plan"), trialEndsAt: tk("Trial ends"), planEndsAt: tk("Plan ends"), amountPaise: tk("Amount"), utr: tk("UTR"), ref: tk("Reference"), reason: tk("Reason") };
 /** Changes KEPLIX staff made have no person from this garage behind them. */
 const byWhom = (r: AuditRow) => r.actor?.name ?? (r.action.startsWith("platform.") ? "KEPLIX" : null);
 const sentence = (a: string) => LABEL[a] ?? a.replace(/[._]/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -31,7 +32,7 @@ const val = (k: string, v: unknown, tr: Tr): string => {
   if (v === null || v === undefined || v === "") return tr("none");
   if (/paise$/i.test(k) && typeof v === "number") return formatPaise(v);
   if (k === "plan" && typeof v === "string") return tr(PLAN_NAMES[v] ?? v);
-  if (k === "trialEndsAt" && typeof v === "string") return new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+  if ((k === "trialEndsAt" || k === "planEndsAt") && typeof v === "string") return new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
   if (typeof v === "boolean") return v ? tr("On") : tr("Off");
   if (Array.isArray(v)) return v.length === 1 ? tr("1 item") : tr("{a} items", { a: v.length });
   if (typeof v === "object") return JSON.stringify(v);

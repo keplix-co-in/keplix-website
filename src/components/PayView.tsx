@@ -35,9 +35,9 @@ export function validUtr(v: string) { return /^\d{12}$/.test(v); }
 const card = "flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-4";
 const outlineBtn = "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-[15px] font-semibold text-ink no-underline";
 
-function UpiQr({ uri }: { uri: string }) {
+export function UpiQr({ uri, label = "UPI QR code for this bill", className = "size-[108px]" }: { uri: string; label?: string; className?: string }) {
   const svg = useMemo(() => { const q = qrcode(0, "M"); q.addData(uri); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }, [uri]);
-  return <div role="img" aria-label="UPI QR code for this bill" className="size-[108px] flex-none rounded-lg border border-line bg-white p-1.5 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div role="img" aria-label={label} className={`${className} flex-none rounded-lg border border-line bg-white p-1.5 [&>svg]:size-full`} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 /** C-Bill.dc.html (390px customer bill): garage bar, invoice card, pay card (button + QR + UTR), PDF + call. */
