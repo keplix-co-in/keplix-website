@@ -86,7 +86,4 @@ export const HI_SERVER: Record<string, string> = {
   "Add photos to a job": "जॉब में फ़ोटो जोड़ें",
   "On the job tap Photos to record damage or finished work so the counter can show the customer.": "जॉब पर फ़ोटो दबाएँ और टूट-फूट या पूरे काम की फ़ोटो लें, ताकि काउंटर ग्राहक को दिखा सके।",
   "Add the part on your job. The counter sees the request on Today and can approve it and issue it from stock.": "अपने जॉब में पार्ट जोड़ें। काउंटर को वह आज वाले पेज पर दिखता है और वे मंज़ूरी देकर स्टॉक से दे सकते हैं।",
-  "Send an estimate and get approval": "Estimate भेजें और मंज़ूरी लें",
-  "Taking UPI payments": "UPI से पैसा लेना",
-  "Adding your staff": "अपना स्टाफ़ जोड़ना",
 };

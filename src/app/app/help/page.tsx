@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useCan } from "@/hooks/useMe";
-import { ARTICLES, VIDEOS } from "@/components/help/articles";
+import { ARTICLES } from "@/components/help/articles";
 import { whatsappHref } from "@/components/marketing/shared";
 import { Page } from "@/components/work";
 
@@ -45,25 +45,17 @@ export default function HelpPage() {
           ))}
           {list.length === 0 && <span className="border-t border-[#f0ece4] py-4 text-sm text-ink-2">{tr("No article matches. Try another word, or ask us below.")}</span>}
         </div>
-        {!mech && (
-          <div className="flex flex-col">
-            <span className="pb-1.5 text-[13px] font-[650] text-ink-2">{tr("Video guides")}</span>
-            {VIDEOS.slice(0, 2).map((v) => (
-              <Link key={v.t} href="/help" className="flex min-h-12 items-center justify-between gap-3 border-t border-[#f0ece4] text-[15px] font-semibold text-ink no-underline"><span>{tr(v.t)}</span><span className="text-[13px] font-normal text-muted">{v.len.startsWith("1") ? tr("1 min") : tr("3 min")}</span></Link>
-            ))}
-          </div>
-        )}
         <div className="flex flex-col gap-2 rounded-xl bg-paper p-3.5">
           <span className="text-[15px] font-[650]">{tr("Talk to a person")}</span>
-          <span className="text-[13px] text-ink-2">{tr("Reply on WhatsApp or email, usually the same day.")}</span>
+          <span className="text-[13px] text-ink-2">{tr("Write to us on WhatsApp or email.")}</span>
           <div className="flex flex-wrap gap-2">
-            {<a href={wa ?? "mailto:support@keplix.co.in"} target="_blank" rel="noreferrer" className={btn}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>{tr("Chat on WhatsApp")}</a>}
-            <a href="mailto:support@keplix.co.in" className={btn}>{tr("Contact")}</a>
+            {wa && <a href={wa} target="_blank" rel="noreferrer" className={btn}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>{tr("Chat on WhatsApp")}</a>}
+            <a href="mailto:support@keplix.co.in" className={btn}>{tr("Send an email")}</a>
           </div>
         </div>
         <div className="flex flex-col gap-1"><span className="text-[15px] font-[650]">{tr("What is new")}</span><span className="text-sm text-ink-2">{tr("Search from the top bar, a bell that shows what needs you right now, and a workload board for your mechanics.")}</span></div>
       </aside>
-      <p className="m-0 text-[13px] text-muted">{tr("See the latest changes in the")} <Link href="/help">{tr("changelog")}</Link>{tr(". Opened from the help button in the top bar. Everyone can open help; mechanics see articles for their own screens.")} <Link href="/help">{tr("Help centre")}</Link> · <Link href="/app/today">{tr("Today")}</Link></p>
+      <p className="m-0 text-[13px] text-muted"><Link href="/help">{tr("Help centre")}</Link> · <Link href="/app/today">{tr("Today")}</Link></p>
     </Page>
   );
 }

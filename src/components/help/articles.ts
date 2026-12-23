@@ -27,7 +27,3 @@ export const ARTICLES: Article[] = [
   { t: "Add photos to a job", topic: "Job cards", mins: 2, body: "On the job tap Photos to record damage or finished work so the counter can show the customer.", forMechanic: true },
   { t: "Ask for a part", topic: "Job cards", mins: 1, body: "Add the part on your job. The counter sees the request on Today and can approve it and issue it from stock.", forMechanic: true },
 ];
-
-export const VIDEOS: { t: string; len: string }[] = [
-  { t: "Make your first job card", len: "1:30" }, { t: "Send an estimate and get approval", len: "2:10" }, { t: "Taking UPI payments", len: "1:45" }, { t: "Adding your staff", len: "1:20" },
-];

@@ -1,6 +1,8 @@
 /* The website only (the home page and the footer). The home page design is the "Main" board on the design canvas; keep the two the same.
    Everything sits under .kx-site so the app keeps its own look. */
 .kx-frame { --kx-head: var(--kx-anek), "Arial Black", sans-serif; --kx-body: var(--kx-mukta), "Segoe UI", Arial, sans-serif }
+/* Help and guide pages use the app's font classes; inside the frame those give the website's fonts. */
+.kx-frame { --font-bricolage: var(--kx-anek); --font-geist: var(--kx-mukta); --font-heading: var(--kx-head); --font-sans: var(--kx-body); font-family: var(--kx-body) }
 .kx-site { line-height: normal }
 .kx-site *, .kx-site { box-sizing: content-box }
 .kx-site button { box-sizing: border-box }

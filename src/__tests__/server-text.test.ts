@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARTICLES, VIDEOS } from "@/components/help/articles";
+import { ARTICLES } from "@/components/help/articles";
 import { HI } from "@/lib/hi";
 import { translate } from "@/lib/i18n";
 import { ApiError } from "@/lib/api";
@@ -30,8 +30,8 @@ describe("Text written by the server", () => {
   it("has Hindi for every sentence with a gap in it", () => {
     expect(SERVER_PATTERNS.filter((p) => !(p in HI))).toEqual([]);
   });
-  it("has Hindi for every help article and video", () => {
-    expect([...ARTICLES.flatMap((a) => [a.t, a.body]), ...VIDEOS.map((v) => v.t)].filter((t) => !(t in HI))).toEqual([]);
+  it("has Hindi for every help article", () => {
+    expect(ARTICLES.flatMap((a) => [a.t, a.body]).filter((t) => !(t in HI))).toEqual([]);
   });
 });
 
