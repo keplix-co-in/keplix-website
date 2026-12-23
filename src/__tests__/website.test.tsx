@@ -12,6 +12,7 @@ import { useAppTour } from "@/components/site/useAppTour";
 import { SITE_PLANS } from "@/lib/site";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
+import { GUIDE_PAGES } from "@/content/guides";
 import nextConfig from "../../next.config";
 
 afterEach(() => { cleanup(); token.value = null; });
@@ -116,7 +117,7 @@ it("sign-up links to our own terms and privacy, and nothing redirects them away"
 });
 
 it("search engines may see only the public pages", () => {
-  expect(sitemap().map((s) => new URL(s.url).pathname)).toEqual(["/", "/help", "/terms", "/privacy"]);
+  expect(sitemap().map((s) => new URL(s.url).pathname)).toEqual(["/", "/help", "/terms", "/privacy", ...GUIDE_PAGES]);
   const rule = [robots().rules].flat()[0];
   expect(rule.disallow).toBe("/");
   expect(rule.allow).toContain("/$"); expect(rule.allow).toContain("/terms$");

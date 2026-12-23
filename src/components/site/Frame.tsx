@@ -7,7 +7,7 @@ import "./site.css";
 const GROUPS: [string, [string, string][]][] = [
   ["On this page", [["/#app", "What is in the app"], ["/#plans", "Prices"], ["/#questions", "Questions"]]],
   ["Your garage", [["/signup", "Start free"], ["/login", "Owner log in"], ["/login/staff", "Staff log in"]]],
-  ["Help and rules", [["/help", "Help"], ["/privacy", "Privacy"], ["/terms", "Terms and refunds"]]],
+  ["Help and rules", [["/help", "Help"], ["/blog", "Car care guides"], ["/privacy", "Privacy"], ["/terms", "Terms and refunds"]]],
 ];
 const pad = { width: "100%", maxWidth: 1200, margin: "0 auto", paddingLeft: "clamp(16px,4vw,32px)", paddingRight: "clamp(16px,4vw,32px)", boxSizing: "border-box" } as const;
 const mark = { fontFamily: "var(--kx-head)", fontWeight: 800, fontStretch: "120%", letterSpacing: "-.02em", lineHeight: 1 } as const;

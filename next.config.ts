@@ -48,6 +48,17 @@ const nextConfig: NextConfig = {
     return [
       { source: "/pricing", destination: "/#plans", permanent: false },
       { source: "/privacy-policy", destination: "/privacy", permanent: true },
+      // Addresses of the old marketplace site that Google and old links still know.
+      { source: "/faq", destination: "/help", permanent: true },
+      { source: "/contact", destination: "/help", permanent: true },
+      { source: "/about", destination: "/", permanent: true },
+      { source: "/business", destination: "/", permanent: true },
+      { source: "/beta", destination: "/", permanent: true },
+      { source: "/blog/summer-car-care-check", destination: "/blog/summer-car-care-checklist", permanent: true },
+      // Not permanent: customers of the old apps may still need the marketplace rules. Decide on switch day (docs TODO).
+      { source: "/refund-policy", destination: "/terms", permanent: false },
+      { source: "/partner-terms", destination: "/terms", permanent: false },
+      { source: "/cookie-policy", destination: "/privacy", permanent: false },
     ];
   },
 };
