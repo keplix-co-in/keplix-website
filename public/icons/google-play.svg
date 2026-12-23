@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 512 512"><!-- Clean Google Play mark. The old file was a broken Figma export that painted a dark #323030 square and a slice of the page background behind the logo. -->
-<path fill="#00D7FE" d="M48 32c-6 6-9 15-9 27v394c0 12 3 21 9 27l2 2 221-221v-5L50 30z"/>
-<path fill="#FFCE00" d="M345 330l-74-74v-5l74-74 2 1 87 50c25 14 25 37 0 52l-87 49z"/>
-<path fill="#FF3A44" d="M347 329l-76-75L48 477c8 9 22 10 37 1z"/>
-<path fill="#00F076" d="M347 178L85 30c-15-9-29-8-37 1l223 223z"/>
-</svg>
