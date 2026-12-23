@@ -1,5 +1,5 @@
 /** The public website: its address, the pages search engines may show, and the contact details printed on them. */
-export const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://garage-os.example.com").replace(/\/$/, "");
+export const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://keplix.co.in").replace(/\/$/, "");
 export const PUBLIC_PAGES = ["/", "/help", "/terms", "/privacy"] as const;
 
 export const COMPANY = "Keplix Private Limited";

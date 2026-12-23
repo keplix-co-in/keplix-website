@@ -1,16 +1,12 @@
-# Garage OS website (branch `garage-os`)
+# KEPLIX website and garage app
 
-This branch starts the new Garage OS website from scratch, with no history from the old
-partner portal. It will become partner.keplix.co.in only after the owner approves the
-release.
+The public website and the garage app (Next.js), for the main domain **keplix.co.in**.
+Moved here on 2026-12-23 from `keplix-webpage-vendors`, branch `garage-os`. Work continues only in this repo.
 
-- **The old site is safe:**
-  - branch `legacy/partner-portal-v1` and tag `partner-portal-v1-live` (commit e099d83, live until the switch);
-  - its later work is on `feature/subscriptions` and `main`.
-- **Rollback:** redeploy the tag. The old backend endpoints stay live for at least 30 days after the switch.
-- **Plan, decisions and status:** `docs/garage-os/GARAGE_OS_TRACKER.md` in the parent folder
-  (`c:\keplix-frontend-master`).
+- **Branch `garage-os`**: this app. Pushing it publishes nothing.
+- **Branch `main`**: the old marketplace website, live on keplix.co.in. **Pushing to `main` publishes it.**
+  Do not merge this branch into `main` until the owner approves the switch.
+- **Going back**: tag `marketplace-site-v1` is the old website as it was at the move.
+- Both histories are in this branch, so `main` can move to it without a force push.
 
-Nothing is built here yet. The design is written and approved first.
-
-Vercel previews are switched off on this branch (`vercel.json`) until there is a site to build.
+Run: `npm ci`, copy `.env.example` to `.env.local`, `npm run dev`. Check: `npm test`, `npx tsc --noEmit`, `npx eslint src`.

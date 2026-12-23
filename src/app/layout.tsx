@@ -8,7 +8,7 @@ const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-br
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
-const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://garage-os.example.com";
+const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://keplix.co.in";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
