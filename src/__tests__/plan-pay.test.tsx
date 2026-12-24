@@ -70,6 +70,18 @@ describe("paying for a plan", () => {
     await show(info({ onTrial: false, trialDaysLeft: 0, planName: "No plan", checking: { plan: "starter", until: "2026-12-25T05:00:00Z" }, payments: [pay({ status: "pending_check" })] }));
     expect(screen.getByRole("status")).toHaveTextContent("You can use Workshop Starter until"); expect(screen.getByText("Open while we check your payment.")).toBeInTheDocument();
   });
+  it("keeps the later end date on screen while a renewal is checked", async () => {
+    await show(info({ plan: "starter", planName: "Workshop Starter", onTrial: false, trialDaysLeft: 0, planEndsAt: "2026-12-29T05:00:00Z", checking: { plan: "starter", until: "2026-12-26T05:00:00Z" }, payments: [pay({ status: "pending_check" })] }));
+    expect(screen.getByRole("status")).toHaveTextContent("Your plan is active until 29 Dec 2026"); expect(screen.getByRole("status")).not.toHaveTextContent("26 Dec 2026");
+  });
+  it("does not say a running plan has yet to start when a renewal has no early access", async () => {
+    await show(info({ plan: "starter", planName: "Workshop Starter", onTrial: false, trialDaysLeft: 0, planEndsAt: "2026-12-29T05:00:00Z", payments: [pay({ status: "pending_check" })] }));
+    expect(screen.getByRole("status")).toHaveTextContent("Your plan is active until 29 Dec 2026");
+  });
+  it("still names the checking date when moving up to Pro", async () => {
+    await show(info({ plan: "starter", planName: "Workshop Starter", onTrial: false, trialDaysLeft: 0, planEndsAt: "2027-01-08T05:00:00Z", checking: { plan: "business", until: "2026-12-26T05:00:00Z" }, payments: [pay({ plan: "business", status: "pending_check" })] }));
+    expect(screen.getByRole("status")).toHaveTextContent("You can use Workshop Pro until 26 Dec 2026");
+  });
   it("shows why a payment was refused, and sends a refund request with its reason", async () => {
     api.planRefund.mockResolvedValue(pay({ refundStatus: "asked" }));
     await show(info({ plan: "starter", planEndsAt: "2027-01-20T05:00:00Z", onTrial: false, payments: [pay({ canAskRefund: true }), pay({ id: "p2", status: "rejected", rejectReason: "No such UTR in the bank" })] }));
