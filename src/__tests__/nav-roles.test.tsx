@@ -76,6 +76,7 @@ describe("sidebar and More menu follow the permissions", () => {
     expect(m("receptionist")).toEqual(["Today", "Jobs board", "Appointments", "Customers", "Service reminders", "Reviews", "Complaints", "Team & attendance", "Settings"]);
     expect(m("accountant")).toEqual(expect.arrayContaining(["Bills & payments", "Dues", "Daily hisab", "Export for CA / Tally", "Salary", "All reports", "Stock"]));
     expect(m("accountant")).not.toContain("Profit per job"); // owner-only page
+    expect(m("manager")).toContain("Daily hisab"); // expenses only, see expenses.test.tsx
     expect(m("manager")).not.toContain("Salary");
     expect(m("manager")).not.toContain("Profit per job");
     expect(m("owner")).toContain("Profit per job");

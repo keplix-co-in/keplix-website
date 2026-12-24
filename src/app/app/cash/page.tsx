@@ -10,6 +10,7 @@ import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { ErrorNote, Loading, Money } from "@/components/ui";
 import { CashBookSection } from "@/components/finance/CashBookSection";
 import { CashAdjust } from "@/components/finance/CashAdjust";
+import { Expenses } from "@/components/finance/Expenses";
 import { Btn, Chip, FIELD_INPUT, FIELD_TEXTAREA, FOOT_NOTE, LField, NoAccess, Page, Section, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock, btnClass } from "@/components/work";
 
 const row = "flex justify-between gap-3 border-b border-[#f0ece4] py-2 text-[15px]";
@@ -25,6 +26,9 @@ export default function Cash() {
   const dbQ = useQuery({ queryKey: ["daybook", date], queryFn: () => api.daybook(date), enabled: allowed });
   const expQ = useQuery({ queryKey: ["expenses", date, date], queryFn: () => api.expenses({ from: date, to: date }), enabled: allowed && can("expenses.view") });
   const close = useMutation({ mutationFn: () => api.closeCash({ date, countedPaise: rupeesToPaise(counted) ?? 0, ...(note ? { note } : {}) }), onSuccess: () => { setCounted(""); setNote(""); void qc.invalidateQueries({ queryKey: ["cash"] }); } });
+  const dayPicker = <input type="date" aria-label={tr("Day")} max={todayIST()} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-11 rounded-[10px] border border-line-strong bg-white px-3 text-[15px]" />;
+  // someone who only records expenses (the manager) gets that part alone: no drawer, takings or cash book, and no call for them
+  if (!allowed && can("expenses.view")) return <Page><TitleBlock title={tr("Daily hisab")} subtitle={tr("Write down what the garage spent on this day.")}>{dayPicker}</TitleBlock><Expenses date={date} title={tr("Expenses")} /></Page>;
   if (!allowed) return <Page><NoAccess need={tr("Daily closing")} role={me?.role.name} person={me?.user.name} /></Page>;
   const d = day.data;
   const cp = rupeesToPaise(counted);
@@ -42,7 +46,7 @@ export default function Cash() {
   return (
     <Page>
       <TitleBlock title={tr("Daily hisab")} subtitle={tr("{a}. Count the drawer, check UPI against the bank app, then close the day.", { a: dateLabel })}>
-        <input type="date" aria-label={tr("Day")} max={todayIST()} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-11 rounded-[10px] border border-line-strong bg-white px-3 text-[15px]" />
+        {dayPicker}
       </TitleBlock>
       {day.isLoading && <Loading />}<ErrorNote error={day.error} />
       {d && (
@@ -75,13 +79,7 @@ export default function Cash() {
                 {bankP !== null && bank !== "" && <div role="status" className={`rounded-xl p-3 text-sm font-semibold ${bankP === upi ? "bg-[#d8f3e1] text-ok" : "bg-[#fdf0c8] text-[#7a4b05]"}`}>{bankP === upi ? tr("UPI matches the bank.") : tr("UPI differs from the bank by {a}. Check the UTRs.", { a: formatPaise(Math.abs(bankP - upi)) })}</div>}
               </Section>
             )}
-            {expQ.data && (
-              <Section id="s3" title={tr("3. Expenses")} className="p-5">
-                {expQ.data.expenses.map((x) => <div key={x.id} className={row}><span className="flex flex-col"><span className="font-semibold">{x.category?.name ?? "—"}</span><span className="text-[13px] text-muted">{[x.paidTo, x.note].filter(Boolean).join(" · ")} · {x.paidFrom}</span></span><Money paise={x.amountPaise} /></div>)}
-                {expQ.data.expenses.length === 0 && <p className="m-0 text-sm text-ink-2">{tr("No expenses on this day.")}</p>}
-                <div className="flex justify-between font-bold"><span>{tr("Total expenses")}</span><Money paise={expQ.data.totalPaise} /></div>
-              </Section>
-            )}
+            <Expenses date={date} title={tr("3. Expenses")} closed={!!d.closing} />
             {needNote && (
               <section className="flex flex-col gap-2.5 rounded-2xl border border-[#f4c9c3] bg-[#fde0dc] p-5">
                 <h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal text-[#9b1c1c]">{diff! < 0 ? tr("Cash is short by {a}. Say why.", { a: formatPaise(Math.abs(diff!)) }) : tr("Cash is over by {a}. Say why.", { a: formatPaise(Math.abs(diff!)) })}</h2>

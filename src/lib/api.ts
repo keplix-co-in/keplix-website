@@ -228,7 +228,8 @@ export interface PurchaseInput {
 export type PaidFrom = "cash"|"bank"|"upi"|"owner";
 export interface ExpenseCategory { id: string; name: string; active?: boolean }
 export interface Expense { id: string; categoryId: string; category?: { id: string; name: string }; amountPaise: number; paidFrom: PaidFrom; paidTo?: string | null; note?: string | null; date: string }
-export interface ExpenseRequest { id: string; at: string; by: string | null; categoryId: string; amountPaise: number; paidFrom: PaidFrom; paidTo?: string; note?: string }
+export interface ExpenseRequest { id: string; at: string; by: string | null; categoryId: string; amountPaise: number; paidFrom: PaidFrom; paidTo?: string; note?: string; date?: string }
+export interface ExpenseInput { categoryId: string; amountPaise: number; paidFrom: PaidFrom; paidTo?: string; note?: string; date?: string }
 export interface ExpenseList { expenses: Expense[]; totalPaise: number; month?: { from: string; to: string; totalPaise: number; byCategory: { categoryId: string; name: string; amountPaise: number }[] }; approvalLimitPaise?: number }
 export interface DailyClosing { id?: string; date: string; openingPaise: number; expectedPaise: number; countedPaise: number; differencePaise: number; note?: string | null; closedById?: string | null }
 export interface CashMovement { at: string; type: "payment_in"|"advance"|"expense"|"supplier_payment"; id: string; label: string; amountPaise: number }
@@ -460,7 +461,14 @@ export const api = {
   createReturn: (b: { supplierId: string; noteNo: string; reason: string; lines: { partId: string; qty: number }[]; purchaseBillId?: string }) => request<{ return: { supplierId: string; noteNo: string; pieces: number; lines: number; creditPaise?: number } }>("/purchases/returns", { method: "POST", body: body(b) }).then((r) => r.return),
   createPurchase: (b: PurchaseInput) => request<{ purchase: PurchaseBill }>("/purchases", { method: "POST", body: body(b) }).then((r) => r.purchase),
   expenses: (p: { from?: string; to?: string; categoryId?: string } = {}) => request<ExpenseList>(`/expenses${qs(p)}`),
-  /** Full form: may answer pendingApproval (manager above the limit) instead of an expense. */
+  /** May answer pendingApproval (manager above the limit) instead of an expense. */
+  createExpense: (b: ExpenseInput) => request<{ expense?: Expense; pendingApproval?: { requestId: string } }>("/expenses", { method: "POST", body: body(b) }),
+  /** Same day only; the server refuses older ones and a closed day. */
+  deleteExpense: (id: string) => request<void>(`/expenses/${id}`, { method: "DELETE" }),
+  expenseCategories: () => request<{ categories: ExpenseCategory[] }>("/expense-categories").then((r) => r.categories),
+  createExpenseCategory: (name: string) => request<{ category: ExpenseCategory }>("/expense-categories", { method: "POST", body: body({ name }) }).then((r) => r.category),
+  expenseRequests: () => request<{ requests: ExpenseRequest[] }>("/expenses/requests").then((r) => r.requests),
+  decideExpenseRequest: (id: string, approve: boolean) => request<{ approved: boolean; expense: Expense | null }>(`/expenses/requests/${id}/decide`, { method: "POST", body: body({ approve }) }),
   createCounterBill: (b: CounterBillInput) => request<{ bill: Bill }>("/bills", { method: "POST", body: body(b) }),
   creditNotes: (billId?: string) => request<{ notes: CreditNoteDoc[] }>(`/credit-notes${billId ? `?billId=${billId}` : ""}`).then((r) => r.notes),
   createCreditNote: (b: { billId: string; reason: "wrong_amount" | "returned" | "duplicate"; lines: { lineId: string; creditPaise: number }[]; mode: "upi" | "cash" | "udhaar"; utr?: string }) => request<{ note: CreditNoteDoc }>("/credit-notes", { method: "POST", body: body(b) }).then((r) => r.note),

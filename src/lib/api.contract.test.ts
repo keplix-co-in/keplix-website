@@ -160,6 +160,14 @@ it("expense list (read by the daily hisab)", async () => {
   const exp = { id: "e1", garageId: "g1", categoryId: "ec1", amountPaise: 500000, paidFrom: "cash", paidTo: null, note: null, date: "2026-12-10T00:00:00.000Z", createdById: "m1", createdAt: "x", category: { id: "ec1", name: "Rent" } };
   reply({ expenses: [exp], totalPaise: 500000 }); expect(await api.expenses({ from: "2026-12-01", to: "2026-12-10" })).toEqual({ expenses: [exp], totalPaise: 500000 }); expect(lastUrl()).toContain("from=2026-12-01&to=2026-12-10");
 });
+it("expense form endpoints: saved, or sent to the owner", async () => {
+  reply({ expense: { id: "e1", amountPaise: 2000 } }, 201); expect((await api.createExpense({ categoryId: "ec1", amountPaise: 2000, paidFrom: "cash" })).expense?.id).toBe("e1");
+  reply({ pendingApproval: { requestId: "r1" } }, 202); const w = await api.createExpense({ categoryId: "ec1", amountPaise: 600000, paidFrom: "upi" }); expect(w.pendingApproval?.requestId).toBe("r1"); expect(w.expense).toBeUndefined();
+  reply({ categories: [{ id: "ec1", name: "Rent" }] }); expect((await api.expenseCategories())[0].name).toBe("Rent");
+  reply({ category: { id: "ec2", name: "Water" } }, 201); expect((await api.createExpenseCategory("Water")).id).toBe("ec2");
+  reply({ requests: [{ id: "r1", at: "x", by: "Mohan", categoryId: "ec1", amountPaise: 600000, paidFrom: "upi", date: "2026-12-24" }] }); expect((await api.expenseRequests())[0].by).toBe("Mohan");
+  reply({ approved: false, expense: null }); expect((await api.decideExpenseRequest("r1", false)).approved).toBe(false); expect(lastUrl()).toContain("/expenses/requests/r1/decide");
+});
 it("cash and daybook endpoints", async () => {
   const closing = { id: "dc1", garageId: "g1", date: "2026-12-10T00:00:00.000Z", openingPaise: 0, expectedPaise: 1000, countedPaise: 900, differencePaise: -100, note: null, closedById: "m1", createdAt: "x" };
   const day = { date: "2026-12-10", openingPaise: 0, cashInPaise: 1500, cashOutPaise: 500, expectedPaise: 1000, closing: null, movements: [{ at: "2026-12-10T05:00:00.000Z", type: "payment_in", id: "p1", label: "Bill #7", amountPaise: 1500 }, { at: "2026-12-10T06:00:00.000Z", type: "expense", id: "e1", label: "Rent", amountPaise: -500 }] };
