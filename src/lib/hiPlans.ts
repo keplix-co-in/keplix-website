@@ -106,4 +106,5 @@ export const HI_PLANS: Record<string, string> = {
   "UTR": "UTR",
   "Reference": "रेफ़रेंस",
   "Reason": "वजह",
+  "Plan payment": "प्लान पेमेंट",
 };

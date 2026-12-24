@@ -38,21 +38,24 @@ const val = (k: string, v: unknown, tr: Tr): string => {
   if (typeof v === "object") return JSON.stringify(v);
   return String(v);
 };
-/** Changed fields only. One field shows just the values, several show "Field: value". */
+/** Changed fields only. One field shows just the values, several show "Field: value". A side with no record at all (something new, or removed) is left blank, not a row of "none". */
 function change(r: AuditRow, tr: Tr = english): { before: string; after: string } | null {
   const b = (r.before && typeof r.before === "object" ? r.before : {}) as Record<string, unknown>;
   const a = (r.after && typeof r.after === "object" ? r.after : {}) as Record<string, unknown>;
   const keys = Array.from(new Set([...Object.keys(b), ...Object.keys(a)])).filter((k) => JSON.stringify(b[k]) !== JSON.stringify(a[k]));
   if (keys.length === 0) return null;
-  if (keys.length === 1 && keys[0] !== "permissions") return { before: val(keys[0]!, b[keys[0]!], tr), after: val(keys[0]!, a[keys[0]!], tr) };
+  const noBefore = Object.keys(b).length === 0, noAfter = Object.keys(a).length === 0;
+  if (keys.length === 1 && keys[0] !== "permissions") return { before: noBefore ? "" : val(keys[0]!, b[keys[0]!], tr), after: noAfter ? "" : val(keys[0]!, a[keys[0]!], tr) };
   if (keys.length === 1) {
     const bp = (b.permissions as string[] | undefined) ?? [], ap = (a.permissions as string[] | undefined) ?? [];
     const added = ap.filter((p) => !bp.includes(p)), removed = bp.filter((p) => !ap.includes(p));
     return { before: removed.length ? `${tr("Off")}: ${removed.join(", ")}` : tr("No change"), after: added.length ? `${tr("On")}: ${added.join(", ")}` : tr("No change") };
   }
   const f = (o: Record<string, unknown>) => keys.map((k) => `${tr(FIELD[k] ?? k)}: ${val(k, o[k], tr)}`).join(", ");
-  return { before: f(b), after: f(a) };
+  return { before: noBefore ? "" : f(b), after: noAfter ? "" : f(a) };
 }
+/** The server names a plan payment by its table and part of its id, which means nothing to a garage. */
+const about = (r: AuditRow, tr: Tr = english) => (r.entity === "PlanPayment" || r.target.startsWith("PlanPayment") ? tr("Plan payment") : r.target);
 const ist = (iso: string) => new Date(iso);
 const dayLabel = (iso: string) => {
   const d = new Date(ist(iso).getTime() + 5.5 * 3600000).toISOString().slice(0, 10);
@@ -78,7 +81,7 @@ export default function Audit() {
   const logs = q.data?.pages.flatMap((p) => p.logs) ?? [];
   const people = q.data?.pages[0]?.people ?? [];
   const total = q.data?.pages[0]?.total ?? 0;
-  const exportCsv = () => downloadCsv(`audit-log-${todayIST()}`, [["Time", "Day", "Who", "Role", "What they did", "About", "Before", "After"], ...logs.map((l) => { const c = change(l); return [timeLabel(l.createdAt), dayLabel(l.createdAt), byWhom(l) ?? "System", l.actor?.role ?? "", sentence(l.action), l.target, c?.before ?? "", c?.after ?? ""]; })]);
+  const exportCsv = () => downloadCsv(`audit-log-${todayIST()}`, [["Time", "Day", "Who", "Role", "What they did", "About", "Before", "After"], ...logs.map((l) => { const c = change(l); return [timeLabel(l.createdAt), dayLabel(l.createdAt), byWhom(l) ?? "System", l.actor?.role ?? "", sentence(l.action), about(l), c?.before ?? "", c?.after ?? ""]; })]);
   const GRID = "grid grid-cols-[110px_minmax(0,1fr)_110px_minmax(0,1.4fr)_minmax(0,1.4fr)] gap-3";
   return (
     <div className="flex flex-col gap-6">
@@ -103,8 +106,8 @@ export default function Audit() {
                 <span role="cell" className="flex flex-col"><span className="font-semibold tabular-nums">{timeLabel(l.createdAt)}</span><span className="text-[13px] text-muted">{tr(dayLabel(l.createdAt))}</span></span>
                 <span role="cell" className="font-semibold">{byWhom(l) ?? tr("System")}</span>
                 <span role="cell"><span className="rounded-full bg-chip px-2.5 py-[3px] text-xs font-[650] text-[#4a443b]">{l.actor?.role || byWhom(l) || tr("System")}</span></span>
-                <span role="cell" className="flex flex-col"><span className="font-semibold">{tr(sentence(l.action))}</span><span className="text-[13px] text-ink-2">{l.target}</span></span>
-                <span role="cell" className="flex flex-wrap items-center gap-1.5 text-sm">{c ? <><span className="rounded-md bg-bad-soft px-2 py-0.5 text-bad-ink">{c.before}</span><span aria-hidden>→</span><span className="rounded-md bg-[#d8f3e1] px-2 py-0.5 text-[#135c32]">{c.after}</span></> : <span className="text-muted">{tr("No value changed")}</span>}</span>
+                <span role="cell" className="flex flex-col"><span className="font-semibold">{tr(sentence(l.action))}</span><span className="text-[13px] text-ink-2">{about(l, tr)}</span></span>
+                <span role="cell" className="flex flex-wrap items-center gap-1.5 text-sm">{c ? <>{c.before && <span className="rounded-md bg-bad-soft px-2 py-0.5 text-bad-ink">{c.before}</span>}{c.before && c.after && <span aria-hidden>→</span>}{c.after && <span className="rounded-md bg-[#d8f3e1] px-2 py-0.5 text-[#135c32]">{c.after}</span>}</> : <span className="text-muted">{tr("No value changed")}</span>}</span>
               </div>); })}
           </div></div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-3.5 py-3 text-[13px] text-muted"><span>{tr("Entries cannot be edited or deleted, by anyone, including you.")}</span><span className="rounded-full bg-chip px-2.5 py-[3px] font-[650] text-[#4a443b]">{tr("Kept for 2 years")}</span></div>
