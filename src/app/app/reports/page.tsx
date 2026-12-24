@@ -50,7 +50,8 @@ export default function Reports() {
           <div className="flex flex-wrap items-baseline gap-3"><h2 className="font-sans text-[17px] font-[650]">{tr(g.name)}</h2><span className="text-[13px] text-ink-2">{tr(g.blurb)}</span></div>
           <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))]">
             {g.cards.map((c) => {
-              const can = hasPerm(perms, c.need);
+              // profit is locked to the owner role on the server too, whatever permissions a role holds
+              const can = hasPerm(perms, c.need) && (c.key !== "profit" || me.data?.role.key === "owner");
               return (
                 <div key={c.key} className={`flex flex-col gap-2.5 rounded-2xl border border-line bg-card p-[18px] ${can ? "" : "opacity-60"}`}>
                   <h3 className="font-sans text-base font-[650]">{tr(c.name)}</h3>

@@ -76,7 +76,7 @@ export const HI_FIXES: Record<string, string> = {
   "Change the estimate": "एस्टीमेट बदलें",
   "Sent. Waiting for the customer's answer.": "भेज दिया। ग्राहक के जवाब का इंतज़ार है।",
   "You send it with one tap from the appointment page.": "आप अपॉइंटमेंट पेज से एक टैप में भेजते हैं।",
-  "Send a reminder the day before": "एक दिन पहले रिमाइंडर भेजें",
+  "Remember to send a reminder the day before": "एक दिन पहले रिमाइंडर भेजना याद रखें",
   "Send this yourself the day before": "यह एक दिन पहले आप खुद भेजें",
   "After moving it, tap Send on WhatsApp to tell the customer.": "बदलने के बाद ग्राहक को बताने के लिए WhatsApp पर भेजें दबाएँ।",
   "From purchases and expenses": "ख़रीद और ख़र्चों से",

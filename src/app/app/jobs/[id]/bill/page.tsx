@@ -51,7 +51,7 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
     // also after a failure: the bill and some payments may already be saved, so show them and do not take cash twice
     onSettled: () => Promise.all(["job", "bill", "bills", "udhaar", "payments"].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
   });
-  if (!allowed) return <Page><NoAccess need={tr("Create bills")} role={me?.role.name} person={me?.user.name} phone={tr("Mechanics tell the counter when the work is done. The owner or manager makes the bill. Roles are set in Staff and roles.")} /></Page>;
+  if (!allowed) return <Page><NoAccess need={tr("Create bills")} role={me?.role.name} person={me?.user.name} phone={tr("The owner or manager makes the bill. Tell them when the work is done. Roles are set in Staff and roles.")} /></Page>;
   if (q.isLoading) return <Loading />;
   const j = q.data;
   if (!j) return <ErrorNote error={q.error ?? new Error(tr("Job not found"))} />;

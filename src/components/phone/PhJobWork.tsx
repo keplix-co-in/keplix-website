@@ -4,7 +4,7 @@ import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { isBillable, approvalOf, workDoneBlocked } from "@/lib/jobflow";
 import { steps } from "@/lib/steps";
 import { Plate, carName, jobNo } from "@/components/work";
@@ -27,7 +27,9 @@ export function PhJobWork({ id }: { id: string }) {
   const ask = useMutation({ mutationFn: () => steps.askPart(id, part), onSuccess: () => { setSheet(false); setPart(""); setSent(true); refresh(); } });
   const addPhoto = useMutation({ mutationFn: (d: string) => steps.addPhoto(id, { area: "job", label: "Job photo", dataUrl: d }), onSuccess: () => void qc.invalidateQueries({ queryKey: ["job-photos", id] }) });
   const j = q.data;
-  if (q.isError) return <PhDenied text={tr("Job work is for mechanics and the counter. Ask the owner if you need it. Roles are set in Staff and roles.")} />;
+  // 403/404: the server hides jobs given to someone else. Anything else (no internet, server busy) is not about the role.
+  if (q.error instanceof ApiError && (q.error.status === 403 || q.error.status === 404)) return <PhDenied title={tr("You cannot open this job")} text={tr("It may be given to someone else, or it is not in this garage. Ask the owner or manager to give it to you.")} />;
+  if (q.isError && !j) return <div className="flex flex-col gap-3"><ErrorNote error={q.error} /><button type="button" onClick={() => void q.refetch()} className="min-h-11 cursor-pointer self-start rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold">{tr("Try again")}</button></div>;
   if (!j) return <p className="p-4 text-sm text-muted">{tr("Loading…")}</p>;
   // the server sends a full number only to people the owner allows; a masked one contains x
   const digits = /x/i.test(j.customer?.phone ?? "") ? "" : (j.customer?.phone ?? "").replace(/\D/g, "").slice(-10);

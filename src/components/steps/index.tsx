@@ -67,9 +67,9 @@ export function StepHeader({ job, title, chip, active, sub, actions }: { job: J;
               <span aria-hidden className="grid size-12 flex-none place-items-center rounded-full bg-ink text-xl font-bold text-white">{(job.customer.name ?? "?").trim()[0]?.toUpperCase()}</span>
               <div className="flex flex-col"><span className="font-heading text-xl font-bold tracking-[-0.02em]">{job.customer.name}</span>{phone && <span className="text-[17px] font-bold tabular-nums">{phone}</span>}</div>
               {tel.length === 10 && (
-                <div className="flex gap-2">
-                  <a href={`tel:+91${tel}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-ink px-5 text-[15px] font-bold text-white no-underline">{tr("Call customer")}</a>
-                  <a href={`https://wa.me/91${tel}`} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#135c32] px-5 text-[15px] font-bold text-white no-underline">{tr("WhatsApp")}</a>
+                <div className="flex flex-wrap gap-2">
+                  <a href={`tel:+91${tel}`} className="inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-xl bg-ink px-4 text-[15px] font-bold text-white no-underline">{tr("Call customer")}</a>
+                  <a href={`https://wa.me/91${tel}`} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[#135c32] px-4 text-[15px] font-bold text-white no-underline">{tr("WhatsApp")}</a>
                 </div>
               )}
             </div>

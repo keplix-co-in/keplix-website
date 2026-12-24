@@ -89,7 +89,7 @@ export default function VehiclePage({ params }: { params: Promise<{ id: string }
             ) : (
               <div key={i} className="flex items-center justify-between gap-2 border-t border-[#f0ece4] pt-2 text-sm"><span className="flex flex-col"><span className="font-semibold">{x.name}</span><span className="text-[13px] text-muted">{x.expiresOn ? tr("Expires {a}", { a: fmtDate(x.expiresOn) }) : tr("No date")}</span></span>{x.expiresOn && <Pill tone={days(x.expiresOn) < 0 ? "red" : days(x.expiresOn) <= 30 ? "amber" : "green"}>{days(x.expiresOn) < 0 ? tr("Expired") : days(x.expiresOn) <= 30 ? tr("Due in {a} days", { a: days(x.expiresOn) }) : tr("Valid")}</Pill>}</div>
             ))}
-            {editing.length === 0 && !docs && <span className="text-sm text-ink-2">{tr("No papers saved. Add insurance and PUC dates to get reminders.")}</span>}
+            {editing.length === 0 && !docs && <span className="text-sm text-ink-2">{tr("No papers saved. Add insurance and PUC with their expiry dates.")}</span>}
             {d.canEdit && (docs ? <div className="flex gap-2"><Btn kind="secondary" onClick={() => setDocs([...docs, { name: "", expiresOn: null }])}>{tr("Add document")}</Btn><Btn disabled={save.isPending} onClick={() => save.mutate(docs.filter((x) => x.name.trim()))}>{tr("Save")}</Btn></div> : <div><Btn kind="secondary" onClick={() => setDocs([...editing, ...(editing.length ? [] : [{ name: "Insurance policy", expiresOn: null }, { name: "Pollution (PUC)", expiresOn: null }])])}>{tr("Edit documents")}</Btn></div>)}
             <ErrorNote error={save.error} />
           </Card>

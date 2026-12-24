@@ -94,7 +94,7 @@ export default function BookingSettingsPage() {
               </div>
               <fieldset className="m-0 flex flex-col gap-2 border-0 p-0"><legend className="pb-1.5 text-[13px] font-semibold text-ink-2">{tr("When a booking comes in")}</legend>
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-2.5">
-                {[[true, tr("Confirm automatically"), tr("Slot is held and WhatsApp confirmation goes out at once.")], [false, tr("I confirm each one"), tr("You get a notification and press Confirm.")]].map(([v, t, n]) => (
+                {[[true, tr("Confirm automatically"), tr("The slot is held at once. You can send the confirmation on WhatsApp from the appointment.")], [false, tr("I confirm each one"), tr("You get a notification and press Confirm.")]].map(([v, t, n]) => (
                   <label key={String(v)} className={`flex items-start gap-2.5 rounded-xl p-3 text-sm ${s.autoConfirm === v ? "border-2 border-accent bg-[#fff0e6]" : "border border-line-strong"}`}><input type="radio" name="b-auto" disabled={dis} checked={s.autoConfirm === v} onChange={() => set({ autoConfirm: v as boolean })} /><span><strong>{t as string}</strong><br />{n as string}</span></label>
                 ))}
                 </div>

@@ -108,7 +108,7 @@ export default function Ledger({ params }: { params: Promise<{ id: string }> }) 
             <h2 className={h2}>{tr("Promise to pay")}</h2>
             {d.promise ? <div className="flex flex-col gap-0.5"><span className="font-bold">{fmtDate(d.promise.date)}</span><span className="text-sm text-ink-2">{d.promise.note ? `${d.promise.note}. ` : ""}{daysTo >= 0 ? tr("{a} day{b} from today.", { a: daysTo, b: daysTo === 1 ? "" : "s" }) : tr("That date has passed.")}</span></div> : <span className="text-sm text-ink-2">{tr("No promise saved yet.")}</span>}
             {manage && <>
-              <div className="flex flex-col gap-1.5"><label htmlFor="promise-date" className={FIELD_LABEL}>{tr("Change date")}</label><input id="promise-date" type="date" min={todayIST()} value={date} onChange={(e) => setDate(e.target.value)} className={FIELD_INPUT} /><span className={HINT}>{tr("Automatic reminders pause until this date.")}</span></div>
+              <div className="flex flex-col gap-1.5"><label htmlFor="promise-date" className={FIELD_LABEL}>{tr("Change date")}</label><input id="promise-date" type="date" min={todayIST()} value={date} onChange={(e) => setDate(e.target.value)} className={FIELD_INPUT} /><span className={HINT}>{tr("The day the customer promised to pay.")}</span></div>
               <ErrorNote error={promise.error} />
               <button type="button" className={btnClass("secondary")} disabled={!date || promise.isPending} onClick={() => promise.mutate()}>{ico("M5 12l5 5 9-10")}{tr("Save promise")}</button>
             </>}

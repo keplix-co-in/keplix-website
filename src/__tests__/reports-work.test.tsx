@@ -29,6 +29,15 @@ describe("reports home", () => {
     expect(names).toEqual(expect.arrayContaining(["Jobs & mechanics", "Stock report", "Sales & GST"]));
     expect(names.join()).not.toMatch(/Parts sales|Expense|Day book/);
   });
+  it("accountant: has money access, but profit per job stays with the owner", () => {
+    perms.list = ["reports.view", "money.view", "stock.view", "udhaar.view"];
+    perms.role = "accountant";
+    wrap(<Home />);
+    perms.role = "owner";
+    const links = screen.queryAllByRole("link", { name: "Open report" }).map((a) => a.getAttribute("href"));
+    expect(links.length).toBeGreaterThan(0);
+    expect(links).not.toContain("/app/reports/profit");
+  });
   it("manager: profit per job is shown as not available", () => {
     perms.list = ["jobs.view_all", "stock.edit", "attendance.manage", "udhaar.view"];
     wrap(<Home />);

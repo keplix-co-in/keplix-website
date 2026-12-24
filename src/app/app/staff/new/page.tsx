@@ -111,7 +111,7 @@ export default function AddStaff() {
         <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
           <section className={card}>
             <h2 className={h2}>{tr("WhatsApp invite preview")}</h2>
-            <span className="text-sm text-ink-2">{tr("This is what {a} will get. It goes from the garage WhatsApp number once you press Send invite.", { a: first })}</span>
+            <span className="text-sm text-ink-2">{tr("This is the message for {a}. After you make the invite, WhatsApp opens on your phone and you press send.", { a: first })}</span>
             <div className="rounded-xl bg-[#e7f6e4] p-3.5">
               <div className="rounded-lg rounded-tl-none bg-white p-3 text-sm leading-relaxed shadow-sm">
                 {tr("Namaste")} {first}, {me.data?.user.name ?? tr("Owner")} {tr("ne aapko")} {garage} {tr("ke KEPLIX mein")} {role?.name ?? "staff"} {tr("ki tarah add kiya hai.")}<br /><br />{tr("Apna 6-digit PIN banane ke liye yahan dabaiye:")}<br /><span className="font-mono text-[13px] text-[#1d3f99]">{tr("[their invite link]")}</span><br /><br />{tr("Link 48 ghante tak chalega.")}

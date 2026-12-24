@@ -65,7 +65,7 @@ function QuickJob() {
     },
     onSuccess: (r) => router.push(r?.bill?.id ? `/app/bills/${r.bill.id}` : "/app/jobs"),
   });
-  if (!allowed) return <Page><NoAccess need={tr("Create bills")} role={me?.role.name} person={me?.user.name} phone={tr("Quick jobs are for the owner and manager. Mechanics tell the counter when work is done.")} /></Page>;
+  if (!allowed) return <Page><NoAccess need={tr("Create bills")} role={me?.role.name} person={me?.user.name} phone={tr("Quick jobs are for the owner and manager. Tell them when the work is done.")} /></Page>;
   const addLine = () => {
     const p = rupeesToPaise(price); const n = Number(qty);
     const bad = !item.trim() ? tr("Enter the item name.") : !(n > 0) ? tr("Quantity must be more than 0.") : p === null ? tr("Enter a price of 0 or more.") : "";

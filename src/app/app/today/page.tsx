@@ -272,7 +272,7 @@ export default function Today() {
             {tiles.slice(0, isMech ? 2 : 4).map((t) => (
               <Link key={t.label} href={t.href} className="box-border flex min-h-[92px] flex-col gap-1 rounded-2xl border border-line bg-white px-3.5 py-3 text-ink no-underline">
                 <span className="text-[13px] font-semibold text-ink-2">{tr(t.phoneLabel)}</span>
-                <span className="font-heading text-[26px] font-bold tabular-nums" style={{ color: t.color }}>{t.value}</span>
+                <span className={`font-heading ${String(t.value).length > 8 ? "text-[20px] leading-[39px]" : "text-[26px]"} font-bold tabular-nums`} style={{ color: t.color }}>{t.value}</span>
                 <span className="text-xs text-ink-2">{t.phoneNote ?? t.note}</span>
               </Link>
             ))}

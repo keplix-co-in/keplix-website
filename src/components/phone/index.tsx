@@ -42,5 +42,5 @@ export function PhSearch({ value, onChange, placeholder, label }: { value: strin
     </div>
   );
 }
-export function PhDenied({ text }: { text: string }) { return <NoAccess need="" phone={text} />; }
+export function PhDenied({ text, title }: { text: string; title?: string }) { return <NoAccess need="" phone={text} title={title} />; }
 export function PhEmpty({ children }: { children: ReactNode }) { return <p className="rounded-2xl border border-line bg-white p-4 text-sm text-ink-2">{children}</p>; }

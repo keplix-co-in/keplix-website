@@ -105,13 +105,13 @@ function Body({ id, d }: { id: string; d: J }) {
             <span className={HINT}>{h.derivedNext ? tr("Filled in from this service type: 6 months or 10,000 km, whichever comes first. Change it if the customer asks.") : tr("Change it if the customer asks.")}</span>
             <div className="flex items-center justify-between gap-3"><span id="rem-l" className="text-[15px] font-[650]">{tr("WhatsApp reminder")}</span>
               <button type="button" role="switch" aria-checked={remind} aria-labelledby="rem-l" disabled={!manage || closed} onClick={() => setRemind(!remind)} className={`relative h-7 w-12 flex-none cursor-pointer rounded-full border-0 ${remind ? "bg-ok" : "bg-[#b3ab9e]"}`}><span className={`absolute top-0.5 size-6 rounded-full bg-white transition-all ${remind ? "left-[22px]" : "left-0.5"}`} /></button></div>
-            <span className={HINT}>{tr("On by default.")} {remind && remindOn ? tr("Sent 3 days before the date, on {a}, at 10:00 am.", { a: dMon(remindOn) }) : remind ? tr("Sent 3 days before the date.") : tr("Off. No reminder will be sent.")}</span>
+            <span className={HINT}>{remind && remindOn ? tr("This car shows in Reminders from {a}, 3 days before the date. You press send there.", { a: dMon(remindOn) }) : remind ? tr("Pick a date. The car then shows in Reminders 3 days before it.") : tr("Off. This car will not show in Reminders.")}</span>
             {remind && <div className="rounded-xl bg-[#d8f3e1] p-3 text-[13px] leading-relaxed text-ink">{preview}</div>}
-            <span className={HINT}>{tr("This is the message {a} will get. Turn the switch off if they do not want reminders.", { a: first })}</span>
+            <span className={HINT}>{tr("The message for {a} will look like this. Turn the switch off if they do not want reminders.", { a: first })}</span>
           </Section>
           <Section id="h-rev" title={tr("Google review")}>
-            <label className="flex items-center gap-2.5 text-[15px]"><input type="checkbox" className="size-5" checked={review} disabled={!manage || closed} onChange={(e) => setReview(e.target.checked)} />{tr("Ask for a Google review 2 hours after delivery")}</label>
-            <span className={HINT}>{tr("Sent once. Never sent if the customer complained today.")}</span>
+            <label className="flex items-center gap-2.5 text-[15px]"><input type="checkbox" className="size-5" checked={review} disabled={!manage || closed} onChange={(e) => setReview(e.target.checked)} />{tr("Ask this customer for a Google review")}</label>
+            <span className={HINT}>{tr("After you close the job, press Ask for a review. WhatsApp opens with the message ready and you press send.")}</span>
           </Section>
       </JobColumns>
     </>

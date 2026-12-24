@@ -111,7 +111,7 @@ export const carName = (v?: { make?: string | null; model?: string | null } | nu
 export const jobNo = (n: number) => `J-${n}`;
 
 /** AppStates "no access" panel. Shown when the role lacks the permission the page needs. */
-export function NoAccess({ need, person, role, phone }: { need: string; person?: string; role?: string; phone?: string }) {
+export function NoAccess({ need, person, role, phone, title }: { need: string; person?: string; role?: string; phone?: string; title?: string }) {
   const tr = useT();
   return (
     <>
@@ -119,7 +119,7 @@ export function NoAccess({ need, person, role, phone }: { need: string; person?:
     {phone && (
       <div role="status" className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-5 md:hidden">
         <span aria-hidden className="grid size-10 place-items-center rounded-[10px] bg-[#efece5]"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
-        <span className="text-[17px] font-[650]">{tr("This screen is not for your role")}</span>
+        <span className="text-[17px] font-[650]">{title ?? tr("This screen is not for your role")}</span>
         <span className="text-sm leading-normal text-ink-2">{phone}</span>
         <ALink kind="primary" href="/app/today">{tr("Back to Today")}</ALink>
       </div>
