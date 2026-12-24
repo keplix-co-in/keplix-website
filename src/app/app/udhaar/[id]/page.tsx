@@ -43,6 +43,7 @@ export default function Ledger({ params }: { params: Promise<{ id: string }> }) 
   if (!d) return <ErrorNote error={q.error ?? new Error(tr("Not found"))} />;
   const car = [d.vehicle?.make, d.vehicle?.model].filter(Boolean).join(" ");
   const stmt = `Namaste ${d.customer.name}, your statement from ${me?.garage.name ?? "the garage"}: ${formatPaise(d.balancePaise)} is pending. ${me?.garage.upiId ? `Pay by UPI to ${me.garage.upiId}. ` : ""}Thank you.`;
+  const reminder = `Namaste ${d.customer.name}, a gentle reminder from ${me?.garage.name ?? "the garage"}: ${formatPaise(d.balancePaise)} is pending. Thank you.`;
   const daysTo = d.promise ? Math.round((Date.parse(`${d.promise.date}T00:00:00Z`) - Date.parse(`${todayIST()}T00:00:00Z`)) / 86400000) : 0;
   const ico = (p: string) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={p} /></svg>;
   const chan = (c?: string) => (c === "call" ? tr("Phone call") : tr("Sent"));
@@ -84,7 +85,9 @@ export default function Ledger({ params }: { params: Promise<{ id: string }> }) 
             {can("payments.record") && d.balancePaise > 0 && <button type="button" className={btnClass("secondary")} onClick={() => { closeForm(); setForm("pay"); }}>{ico("M3 7h18v10H3zM12 10v4")}{tr("Receive money")}</button>}
             {ownerMoney && <button type="button" className={btnClass("secondary")} onClick={() => { closeForm(); setForm("opening"); }}>{ico("M12 5v14M5 12h14")}{tr("Add old balance")}</button>}
             {ownerMoney && d.balancePaise > 0 && <button type="button" className={btnClass("secondary")} onClick={() => { closeForm(); setForm("writeoff"); }}>{ico("M6 6l12 12M18 6L6 18")}{tr("Write off")}</button>}
-            {manage && <button type="button" className={btnClass("secondary")} disabled={remind.isPending} onClick={() => remind.mutate()}>{ico("M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0")}{remind.isSuccess ? tr("Reminder logged") : tr("Send reminder now")}</button>}
+            {/* Opens WhatsApp like the statement link: a button that only logged "Sent" told the garage a message had gone when none had. */}
+            {manage && d.balancePaise > 0 && <a target="_blank" rel="noreferrer" href={waLink(d.customer.phone, reminder)} onClick={() => remind.mutate()} className={btnClass("secondary")}>{ico("M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0")}{tr("Send reminder now")}</a>}
+            <ErrorNote error={remind.error} />
             {form && (
               <form className="flex flex-col gap-2.5 rounded-xl border border-line bg-[#faf8f3] p-3" onSubmit={(e) => { e.preventDefault(); (form === "pay" ? pay : form === "opening" ? opening : writeOff).mutate(); }}>
                 <h3 className="m-0 font-sans text-[15px] font-[650]">{form === "pay" ? tr("Receive money") : form === "opening" ? tr("Add old balance") : tr("Write off dues")}</h3>

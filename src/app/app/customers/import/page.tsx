@@ -63,10 +63,10 @@ export default function ImportPage() {
             </select>
             <span className="text-[13px] font-normal text-muted">{tr("Needed before saving. It is written to the audit log with who imported and when. Details are used only for jobs, bills and service reminders.")}</span>
           </label>
-          <div className="flex gap-3"><Btn kind="secondary" onClick={() => setStep(2)}>{tr("Back")}</Btn><Btn disabled={run.isPending || res.summary.ok === 0 || !basis} onClick={() => run.mutate(false)}>{tr("Add {a} customers", { a: res.summary.ok })}</Btn></div>
+          <div className="flex gap-3"><Btn kind="secondary" onClick={() => setStep(2)}>{tr("Back")}</Btn><Btn disabled={run.isPending || res.summary.ok === 0 || !basis} onClick={() => run.mutate(false)}>{res.summary.ok === 1 ? tr("Add 1 customer") : tr("Add {a} customers", { a: res.summary.ok })}</Btn></div>
         </Card>
       )}
-      {step === 4 && res && <Card title={tr("Done")}><Note>{tr("Added {a} customers. {b} duplicates and {c} rows were left out.", { a: res.created, b: res.summary.duplicate, c: res.summary.invalid })}</Note><div className="flex gap-3"><Link href="/app/customers" className="font-semibold">{tr("See customers")}</Link>{res.summary.duplicate > 0 && <Link href="/app/customers/duplicates" className="font-semibold">{tr("Review the {a} duplicates", { a: res.summary.duplicate })}</Link>}<Btn kind="secondary" onClick={() => { setStep(1); setRes(null); }}>{tr("Import another file")}</Btn></div></Card>}
+      {step === 4 && res && <Card title={tr("Done")}><Note>{tr("Customers added: {a}. Duplicates left out: {b}. Rows with mistakes left out: {c}.", { a: res.created, b: res.summary.duplicate, c: res.summary.invalid })}</Note><div className="flex gap-3"><Link href="/app/customers" className="font-semibold">{tr("See customers")}</Link>{res.summary.duplicate > 0 && <Link href="/app/customers/duplicates" className="font-semibold">{tr("Review the {a} duplicates", { a: res.summary.duplicate })}</Link>}<Btn kind="secondary" onClick={() => { setStep(1); setRes(null); }}>{tr("Import another file")}</Btn></div></Card>}
       <p className="m-0 text-[13px] text-muted">{tr("Only the Owner can import customers. Manager and Accountant can see the list afterwards. Mechanics never see phone numbers.")}</p>
     </Page>
   );

@@ -24,7 +24,7 @@ export const HI_BILLS: Record<string, string> = {
   "Billed": "बिल में",
   "Credit": "क्रेडिट",
   "Credit for {a}": "{a} का क्रेडिट",
-  "A part line can be credited in full or by quantity. Here the customer was charged for skimming both discs but only one was done, so the skimming line is credited.": "पार्ट की लाइन पूरी या कुछ नग का क्रेडिट हो सकती है। यहाँ ग्राहक से दोनों डिस्क की स्किमिंग लगी पर एक ही हुई, इसलिए स्किमिंग की लाइन का क्रेडिट होगा।",
+  "Type how much to take off each line, before GST. You can credit a whole line or only part of it.": "हर लाइन से कितना घटाना है, GST से पहले की रकम लिखें। पूरी लाइन या उसका कुछ हिस्सा क्रेडिट कर सकते हैं।",
   "3. Where does the money go?": "3. पैसा कैसे जाएगा?",
   "Refund mode": "वापसी का तरीक़ा",
   "UTR of the refund (after you send it)": "वापसी का UTR (भेजने के बाद)",

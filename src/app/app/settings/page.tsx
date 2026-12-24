@@ -24,7 +24,7 @@ export default function SettingsHome() {
     { href: "/app/settings/garage", title: "Garage profile", note: "Details, tax and bills, UPI and bank, reviews, staff rules, branches.", line: gg ? `${gg.name}${gg.city ? ` · ${gg.city}` : ""}` : undefined, need: "garage.view" },
     { href: "/app/settings/roles", title: "Roles", note: "Who can do what.", need: "roles.manage" },
     { href: "/app/settings/booking", title: "Online booking", note: "Your booking page and slots.", need: "appointments.manage" },
-    { href: "/app/settings/data", title: "Data and safety", note: "Import, export, privacy, backup.", need: "staff.manage" },
+    { href: "/app/settings/data", title: "Data and safety", note: "Import, export, privacy.", need: "staff.manage" },
     { href: "/app/settings/plan", title: "Plan and billing", note: "What you pay for.", line: plan.data ? plan.data.onTrial ? tr("{a} · {b} days left", { a: tr(plan.data.planName), b: plan.data.trialDaysLeft }) : plan.data.planName : undefined, need: "staff.manage" },
     { href: "/app/settings/account", title: "My account", note: "Your name and language." },
   ];

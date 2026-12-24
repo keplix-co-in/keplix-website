@@ -85,7 +85,7 @@ const HI_BASE: Record<string, string> = {
   "Integrations": "कनेक्शन",
   "What KEPLIX is connected to.": "KEPLIX किस-किस से जुड़ा है।",
   "Data and safety": "डेटा और सुरक्षा",
-  "Import, export, privacy, backup.": "इम्पोर्ट, एक्सपोर्ट, प्राइवेसी, बैकअप।",
+  "Import, export, privacy.": "इम्पोर्ट, एक्सपोर्ट, प्राइवेसी।",
   "Security": "सुरक्षा",
   "PIN rules, 2-step login, alerts.": "PIN के नियम, 2-स्टेप लॉगिन, अलर्ट।",
   "Plan and billing": "प्लान और बिलिंग",
