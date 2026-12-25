@@ -15,7 +15,7 @@ it("Google may open every old address, so it can see where the page moved", () =
 it("old pages redirect, for good only when they really moved", async () => {
   const r = await all();
   for (const m of MOVED) expect(r.find((x) => x.source === m.source)).toMatchObject({ destination: m.destination, permanent: true });
-  expect(r.find((x) => x.source === "/refund-policy")?.permanent).toBe(false);
+  for (const p of ["/privacy-policy", "/refund-policy", "/partner-terms", "/cookie-policy"]) expect(r.find((x) => x.source === p)?.permanent).toBe(false);
   expect(r[r.findIndex((x) => x.has)]).toMatchObject({ destination: "https://keplix.co.in/:path*", permanent: true });
 });
 

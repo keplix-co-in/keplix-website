@@ -6,7 +6,6 @@ const HOST = (u?: string) => { try { return u ? new URL(u).origin : ""; } catch 
 
 /** Pages that moved for good. */
 export const MOVED = [
-  { source: "/privacy-policy", destination: "/privacy" },
   { source: "/faq", destination: "/help" },
   { source: "/contact", destination: "/help" },
   { source: "/about", destination: "/" },
@@ -17,6 +16,8 @@ export const MOVED = [
 
 /** Rules of the old marketplace, which customers of the old apps may still need. */
 const OLD_RULES = [
+  // The old phone apps may name this address as their policy page in the app stores.
+  { source: "/privacy-policy", destination: "/privacy" },
   { source: "/refund-policy", destination: "/terms" },
   { source: "/partner-terms", destination: "/terms" },
   { source: "/cookie-policy", destination: "/privacy" },
