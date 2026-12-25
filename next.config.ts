@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import { MOVED, oldSiteRedirects } from "./src/content/oldAddresses";
 
 const origin = (u?: string) => { try { return u ? new URL(u).origin : ""; } catch { return ""; } };
 const DEV = process.env.NODE_ENV === "development";
@@ -42,6 +43,8 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: SECURITY_HEADERS },
       // signed-in app pages: never stored by a shared cache or the back button of a shared device
       { source: "/app/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
+      // The old partner site reads this file from its own address to know when to show its maintenance notice.
+      { source: "/status.json", headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }, { key: "Access-Control-Allow-Origin", value: "https://partner.keplix.co.in" }] },
     ];
   },
   async redirects() {
@@ -49,18 +52,9 @@ const nextConfig: NextConfig = {
       { source: "/pricing", destination: "/#plans", permanent: false },
       // The server used to link UPI payments to a page that never existed.
       { source: "/app/payments", destination: "/app/notifications", permanent: false },
-      { source: "/privacy-policy", destination: "/privacy", permanent: true },
-      // Addresses of the old marketplace site that Google and old links still know.
-      { source: "/faq", destination: "/help", permanent: true },
-      { source: "/contact", destination: "/help", permanent: true },
-      { source: "/about", destination: "/", permanent: true },
-      { source: "/business", destination: "/", permanent: true },
-      { source: "/beta", destination: "/", permanent: true },
-      { source: "/blog/summer-car-care-check", destination: "/blog/summer-car-care-checklist", permanent: true },
-      // Not permanent: customers of the old apps may still need the marketplace rules. Decide on switch day (docs TODO).
-      { source: "/refund-policy", destination: "/terms", permanent: false },
-      { source: "/partner-terms", destination: "/terms", permanent: false },
-      { source: "/cookie-policy", destination: "/privacy", permanent: false },
+      { source: "/:path*", has: [{ type: "host", value: "www.keplix.co.in" }], destination: "https://keplix.co.in/:path*", permanent: true },
+      ...MOVED.map((r) => ({ ...r, permanent: true })),
+      ...oldSiteRedirects(process.env.OLD_SITE_URL).map((r) => ({ ...r, permanent: false })),
     ];
   },
 };
