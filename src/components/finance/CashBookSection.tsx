@@ -22,7 +22,8 @@ export function CashBookSection({ onPick }: { onPick: (date: string) => void }) 
   const [month, setMonth] = useState(monthIST());
   const [adding, setAdding] = useState(false); const [amt, setAmt] = useState(""); const [slip, setSlip] = useState("");
   const q = useQuery({ queryKey: ["cash", "book", month], queryFn: () => api.cashBook(month), enabled: allowed });
-  const dep = useMutation({ mutationFn: () => api.addDeposit({ amountPaise: rupeesToPaise(amt) ?? 0, slip: slip || undefined }), onSuccess: () => { setAdding(false); setAmt(""); setSlip(""); void qc.invalidateQueries({ queryKey: ["cash"] }); } });
+  const amtP = rupeesToPaise(amt);
+  const dep = useMutation({ mutationFn: () => api.addDeposit({ amountPaise: amtP!, slip: slip || undefined }), onSuccess: () => { setAdding(false); setAmt(""); setSlip(""); void qc.invalidateQueries({ queryKey: ["cash"] }); } });
   if (!allowed) return null;
   const d = q.data; const cur = month === monthIST(); const today = todayIST();
   
@@ -78,9 +79,9 @@ export function CashBookSection({ onPick }: { onPick: (date: string) => void }) 
                 {(d.deposits ?? []).map((x, i) => <div key={i} className="flex items-center justify-between gap-3 text-[15px]"><span className="flex flex-col"><b>{fmtDay(x.date)}</b><span className="text-[13px] text-muted">{x.slip ? tr("Slip {a}", { a: x.slip }) : tr("No slip number")}</span></span><span className="font-semibold tabular-nums">{formatPaise(x.amountPaise)}</span></div>)}
                 {can("cash.close") && cur && (adding ? (
                   <form className="flex flex-col gap-2.5 border-t border-line pt-3" onSubmit={(e) => { e.preventDefault(); dep.mutate(); }}>
-                    <div className="flex flex-col gap-1.5"><label htmlFor="dep-amt" className={FIELD_LABEL}>{tr("Amount (₹)")}</label><input id="dep-amt" required inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} className={FIELD_INPUT} /></div>
+                    <div className="flex flex-col gap-1.5"><label htmlFor="dep-amt" className={FIELD_LABEL}>{tr("Amount (₹)")}</label><input id="dep-amt" required inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} className={FIELD_INPUT} aria-invalid={amt.trim() !== "" && !amtP} />{amt.trim() !== "" && !amtP && <span role="alert" className="text-[13px] font-semibold text-bad">{tr("Type amounts as numbers, like 500 or 499.50.")}</span>}</div>
                     <div className="flex flex-col gap-1.5"><label htmlFor="dep-slip" className={FIELD_LABEL}>{tr("Slip number")}</label><input id="dep-slip" value={slip} onChange={(e) => setSlip(e.target.value)} className={FIELD_INPUT} /></div>
-                    <div className="flex gap-2"><button type="submit" className={btnClass("primary")} disabled={dep.isPending}>{tr("Save deposit")}</button><button type="button" className={btnClass("secondary")} onClick={() => setAdding(false)}>{tr("Cancel")}</button></div>
+                    <div className="flex gap-2"><button type="submit" className={btnClass("primary")} disabled={dep.isPending || !amtP}>{tr("Save deposit")}</button><button type="button" className={btnClass("secondary")} onClick={() => setAdding(false)}>{tr("Cancel")}</button></div>
                   </form>
                 ) : <button type="button" className={btnClass("secondary", "w-fit")} onClick={() => setAdding(true)}>{tr("Add a deposit")}</button>)}
               </section>

@@ -8,7 +8,7 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ALink, Btn, Chip, NoAccess, Page, Section, TABLE_HEAD, TABLE_ROW, TableShell, btnClass } from "@/components/work";
 import { Ico, ICON, StepHeader, JobColumns, RailCard } from "@/components/steps";
-import { MoneySplit, toSplit, type SplitText } from "@/components/jobflow/MoneySplit";
+import { MoneySplit, splitBad, toSplit, type SplitText } from "@/components/jobflow/MoneySplit";
 import { APPROVAL_TEXT, approvalOf, billTotals, isBillable, rupees, udhaarProblem } from "@/lib/jobflow";
 import { todayIST } from "@/lib/dates";
 import { steps } from "@/lib/steps";
@@ -49,7 +49,7 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
     onMutate: () => setErr(null),
     onError: setErr,
     // also after a failure: the bill and some payments may already be saved, so show them and do not take cash twice
-    onSettled: () => Promise.all(["job", "bill", "bills", "udhaar", "payments"].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+    onSettled: () => Promise.all(["job", "bill", "bills", "udhaar", "payments", "today", "cash", "daybook"].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
   });
   if (!allowed) return <Page><NoAccess need={tr("Create bills")} role={me?.role.name} person={me?.user.name} phone={tr("The owner or manager makes the bill. Tell them when the work is done. Roles are set in Staff and roles.")} /></Page>;
   if (q.isLoading) return <Loading />;
@@ -81,7 +81,7 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
             </>}
             <span className="text-[13px] leading-[1.45] text-muted">{tr("The bill number is given when you generate it. After that, lines and amounts are locked. A change later needs a credit note.")}</span>
             <div className="flex flex-col gap-2.5">
-              {!bill && <Btn disabled={gen.isPending || lines.length === 0 || !!problem || utrBad} onClick={() => gen.mutate(toCollect)}><Ico d={ICON.check} />{gen.isPending ? tr("Generating…") : tr("Generate bill")}</Btn>}
+              {!bill && <Btn disabled={gen.isPending || lines.length === 0 || !!problem || utrBad || splitBad(text)} onClick={() => gen.mutate(toCollect)}><Ico d={ICON.check} />{gen.isPending ? tr("Generating…") : tr("Generate bill")}</Btn>}
               {bill ? <Link href={`/app/jobs/${id}/handover`} className={btnClass("primary")}>{tr("Go to handover")}<Ico d="M5 12h14M13 6l6 6-6 6" /></Link> : <span aria-disabled className={`${btnClass("secondary")} pointer-events-none opacity-50`}>{tr("Go to handover")}</span>}
               <span className="text-[13px] text-muted">{tr("First tap Generate bill. Then tap Go to handover (step 4). A job cannot close until its bill is paid or marked pay later.")}</span>
             </div>

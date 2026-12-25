@@ -5,7 +5,7 @@
 const MONEY_POSTS = [
   /^\/bills$/, /^\/jobs\/[^/?]+\/bill$/, /^\/jobs\/quick$/, /^\/bills\/[^/?]+\/payments$/,
   /^\/expenses$/, /^\/suppliers\/[^/?]+\/payments$/, /^\/jobs\/[^/?]+\/advance\/refund$/,
-  /^\/udhaar\/customers\/[^/?]+\/(pay|opening|write-off)$/, /^\/payments\/[^/?]+\/reverse$/, /^\/cash\/adjustments$/,
+  /^\/udhaar\/customers\/[^/?]+\/(pay|opening|write-off)$/, /^\/payments\/[^/?]+\/reverse$/, /^\/cash\/adjustments$/, /^\/cash\/deposits$/,
   /^\/purchases$/, /^\/purchases\/returns$/, /^\/purchases\/[^/?]+\/cancel$/,
   /^\/parts\/[^/?]+\/adjust$/, // a stock correction is a signed change: a double tap must not apply it twice
 ];

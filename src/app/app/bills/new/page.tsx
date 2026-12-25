@@ -33,10 +33,15 @@ export default function BillNew() {
   const discP = rupeesToPaise(disc) ?? 0; const taxable = Math.max(0, items - discP);
   const tax = regular ? lines.reduce((s, l) => { const g = Math.round((Number(l.qty) || 0) * (rupeesToPaise(l.rate) ?? 0)); const sh = items ? Math.round((discP * g) / items) : 0; return s + Math.round(((g - sh) * (Number(l.gst) || 0)) / 100); }, 0) : 0;
   const gstinOk = !b2b || GSTIN.test(gstin.toUpperCase()); const own = me?.garage.gstin?.slice(0, 2); const interstate = b2b && GSTIN.test(gstin.toUpperCase()) && own !== undefined && gstin.slice(0, 2) !== own;
+  // An empty row is ignored. A row with anything typed must be complete, so no item is ever left off the bill without a word.
+  const isUsed = (l: Line) => l.name.trim() !== "" || l.rate.trim() !== "";
+  const used = lines.filter(isUsed);
+  const badLine = lines.findIndex((l) => isUsed(l) && (!l.name.trim() || rupeesToPaise(l.rate) === null || !(Number(l.qty) > 0)));
+  const discBad = disc.trim() !== "" && rupeesToPaise(disc) === null;
   const create = useMutation({
     mutationFn: async () => {
       const r = await api.createCounterBill({ customerName: name || undefined, phone: phone || undefined, businessName: b2b ? biz || undefined : undefined, gstin: b2b ? gstin.toUpperCase() : undefined, interstate, discountPaise: discP, payMode: pay, note: note || undefined,
-        lines: lines.filter((l) => l.name.trim() && rupeesToPaise(l.rate) !== null).map((l) => ({ name: l.name, hsn: l.hsn || undefined, qty: Number(l.qty) || 1, unitPaise: rupeesToPaise(l.rate) ?? 0, gstRate: Number(l.gst) || 0, partId: l.partId })) });
+        lines: used.map((l) => ({ name: l.name, hsn: l.hsn || undefined, qty: Number(l.qty), unitPaise: rupeesToPaise(l.rate) ?? 0, gstRate: Number(l.gst) || 0, partId: l.partId })) });
       return r.bill;
     },
     onSuccess: (b) => { localStorage.removeItem(DRAFT); router.push(pay === "upi" ? `/app/bills/${b.id}?pay=1` : `/app/bills/${b.id}`); },
@@ -45,7 +50,7 @@ export default function BillNew() {
   const set = (i: number, p: Partial<Line>) => setLines(lines.map((l, k) => (k === i ? { ...l, ...p } : l)));
   const phoneBad = phone !== "" && !/^\d{10}$/.test(phone);
   const discPct = items ? Math.round((discP / items) * 1000) / 10 : 0;
-  const ok = lines.some((l) => l.name.trim() && (rupeesToPaise(l.rate) ?? 0) > 0) && !phoneBad && gstinOk && (owner || discPct <= 10);
+  const ok = badLine < 0 && !discBad && lines.some((l) => l.name.trim() && (rupeesToPaise(l.rate) ?? 0) > 0) && !phoneBad && gstinOk && (owner || discPct <= 10);
   const row = (c: string) => `flex justify-between gap-3 text-[15px] ${c}`;
   return (
     <Page>
@@ -92,6 +97,7 @@ export default function BillNew() {
             <div className="flex flex-col gap-1.5"><label htmlFor="bn-n" className={FIELD_LABEL}>{tr("Note on the bill (optional)")}</label><input id="bn-n" value={note} onChange={(e) => setNote(e.target.value)} className={FIELD_INPUT} /></div>
           </FormSection>
           <ErrorNote error={create.error} />{msg && <p role="status" className="m-0 text-sm font-semibold text-ok">{tr(msg)}</p>}
+          {(badLine >= 0 || discBad) && <span role="status" className="text-[13px] font-semibold text-bad">{badLine >= 0 ? tr("Check line {a}: it needs a name, a quantity and a price in numbers.", { a: badLine + 1 }) : tr("Type the discount in numbers, like 100.")}</span>}
           <div className="flex flex-wrap gap-2.5"><button type="submit" className={btnClass("primary")} disabled={!ok || create.isPending}>{tr("Create bill")}</button><button type="button" className={btnClass("secondary")} onClick={() => { localStorage.setItem(DRAFT, JSON.stringify({ name, phone, lines, disc, note })); setMsg(tk("Draft saved on this device.")); }}>{tr("Save as draft")}</button></div>
         </form>
         <aside className={FORM_ASIDE}>

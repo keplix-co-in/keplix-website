@@ -37,8 +37,8 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
   const [reason, setReason] = useState("");
   const [panel, setPanel] = useState(useSearchParams().get("pay") === "1"); // ?pay=1 opens Record payment (from the bills list, udhaar and Today)
   const [reverseId, setReverseId] = useState<string | null>(null); const [why, setWhy] = useState("");
-  const reverse = useMutation({ mutationFn: () => api.reversePayment(reverseId ?? "", why), onSuccess: () => { setReverseId(null); setWhy(""); for (const k of ["bill", "bills", "payments", "udhaar", "today", "cash"]) void qc.invalidateQueries({ queryKey: [k] }); } });
-  const cancel = useMutation({ mutationFn: () => api.cancelBill(id, reason), onSuccess: () => { for (const k of ["bill", "bills", "payments", "udhaar"]) void qc.invalidateQueries({ queryKey: [k] }); } });
+  const reverse = useMutation({ mutationFn: () => api.reversePayment(reverseId ?? "", why), onSuccess: () => { setReverseId(null); setWhy(""); for (const k of ["bill", "bills", "payments", "udhaar", "today", "cash", "daybook"]) void qc.invalidateQueries({ queryKey: [k] }); } });
+  const cancel = useMutation({ mutationFn: () => api.cancelBill(id, reason), onSuccess: () => { for (const k of ["bill", "bills", "payments", "udhaar", "today", "cash", "daybook"]) void qc.invalidateQueries({ queryKey: [k] }); } });
   if (!allowed) return <Page><NoAccess need={tr("View bills")} phone={tr("Bills are for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles.")} role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Loading />;
   const b = q.data;

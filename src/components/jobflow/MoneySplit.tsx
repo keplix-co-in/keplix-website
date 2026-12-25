@@ -7,6 +7,10 @@ import { rupeesToPaise } from "@/lib/money";
 export type SplitText = { [K in keyof Split]: string };
 export const toSplit = (t: SplitText): Split => ({ cash: rupeesToPaise(t.cash || "0") ?? 0, upi: rupeesToPaise(t.upi || "0") ?? 0, card: rupeesToPaise(t.card || "0") ?? 0, udhaar: rupeesToPaise(t.udhaar || "0") ?? 0 });
 
+/** A typed amount that cannot be read (letters, two dots). It must be fixed: counting it as 0 would save the bill with that money missing. */
+export const amountBad = (v: string) => v.trim() !== "" && rupeesToPaise(v) === null;
+export const splitBad = (t: SplitText) => Object.values(t).some(amountBad);
+
 /** Board "Payment": cash, UPI, card and Pay later (Udhaar). Part payment is fine. Udhaar needs a due date. */
 export function MoneySplit({ text, onChange, total, dueDate, onDue, customer, upiId, modes, problem, disabled }: { text: SplitText; onChange: (t: SplitText) => void; total: number; dueDate: string; onDue: (d: string) => void; customer?: string; upiId?: string | null; modes?: Record<string, boolean>; problem?: string | null; disabled?: boolean }) {
   const tr = useT();
@@ -17,7 +21,7 @@ export function MoneySplit({ text, onChange, total, dueDate, onDue, customer, up
   const on = (k: keyof Split) => modes?.[k] !== false;
   const field = (k: keyof Split, label: string, hint: string) => (
     <div className="flex flex-col gap-1.5"><label htmlFor={`pay-${k}`} className={FIELD_LABEL}>{label}</label>
-      <input id={`pay-${k}`} inputMode="decimal" placeholder="0" disabled={disabled} className={`${FIELD_INPUT} text-right tabular-nums`} value={text[k]} onChange={(e) => onChange({ ...text, [k]: e.target.value })} /><span className={HINT}>{hint}</span></div>
+      <input id={`pay-${k}`} inputMode="decimal" placeholder="0" disabled={disabled} className={`${FIELD_INPUT} text-right tabular-nums`} value={text[k]} aria-invalid={amountBad(text[k])} onChange={(e) => onChange({ ...text, [k]: e.target.value })} />{amountBad(text[k]) && <span role="alert" className="text-[13px] font-semibold text-bad">{tr("Type amounts as numbers, like 500 or 499.50.")}</span>}<span className={HINT}>{hint}</span></div>
   );
   return (
     <div className="flex flex-col gap-3.5">

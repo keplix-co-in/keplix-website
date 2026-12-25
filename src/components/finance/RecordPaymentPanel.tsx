@@ -6,7 +6,7 @@ import { api, type Bill } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote } from "@/components/ui";
 import { FIELD_INPUT, FIELD_LABEL, HINT, btnClass } from "@/components/work";
-import { MoneySplit, toSplit, type SplitText } from "@/components/jobflow/MoneySplit";
+import { MoneySplit, splitBad, toSplit, type SplitText } from "@/components/jobflow/MoneySplit";
 import { udhaarProblem } from "@/lib/jobflow";
 import { formatPaise } from "@/lib/money";
 import { todayIST } from "@/lib/dates";
@@ -23,26 +23,32 @@ export function RecordPaymentPanel({ bill, onClose }: { bill: Bill; onClose: () 
   const tr = useT();
   const qc = useQueryClient(); const can = useCan(); const { data: me } = useMe();
   const [text, setText] = useState<SplitText>(ZERO); const [due, setDue] = useState(""); const [utr, setUtr] = useState("");
+  const [partSaved, setPartSaved] = useState(false);
   const pending = (bill.payments ?? []).filter((p) => p.status === "pending");
   const collectable = bill.balancePaise - pending.reduce((s, p) => s + p.amountPaise, 0);
   const split = toSplit(text);
   const problem = udhaarProblem(split, due, todayIST());
   const utrUsed = useQuery({ queryKey: ["utr-check", utr], queryFn: () => api.utrCheck(utr), enabled: /^\d{12}$/.test(utr) });
-  const done = async () => { for (const k of ["bill", "bills", "payments", "udhaar", "today", "cash"]) await qc.invalidateQueries({ queryKey: [k] }); onClose(); };
+  const refresh = async () => { for (const k of ["bill", "bills", "payments", "udhaar", "today", "cash", "daybook"]) await qc.invalidateQueries({ queryKey: [k] }); };
+  const done = async () => { await refresh(); onClose(); };
+  // Each part is its own save. A part that went through leaves the form at once, so pressing again after a later part failed can never take it twice.
+  const saved = (k: keyof SplitText) => { setText((t) => ({ ...t, [k]: "" })); setPartSaved(true); if (k === "upi") setUtr(""); };
   const save = useMutation({
+    onMutate: () => setPartSaved(false),
     mutationFn: async () => {
-      if (split.cash > 0) await api.recordPayment(bill.id, { method: "cash", amountPaise: split.cash });
-      if (split.card > 0) { const p = await api.recordPayment(bill.id, { method: "card", amountPaise: split.card }); if (can("payments.confirm")) await api.confirmPayment(p.id); }
-      if (split.upi > 0) { const p = await api.recordPayment(bill.id, { method: "upi", amountPaise: split.upi, utr }); if (can("payments.confirm")) await api.confirmPayment(p.id); }
-      if (split.udhaar > 0) await api.recordPayment(bill.id, { method: "udhaar", amountPaise: split.udhaar, dueDate: due });
+      if (split.cash > 0) { await api.recordPayment(bill.id, { method: "cash", amountPaise: split.cash }); saved("cash"); }
+      if (split.card > 0) { const p = await api.recordPayment(bill.id, { method: "card", amountPaise: split.card }); saved("card"); if (can("payments.confirm")) await api.confirmPayment(p.id); }
+      if (split.upi > 0) { const p = await api.recordPayment(bill.id, { method: "upi", amountPaise: split.upi, utr }); saved("upi"); if (can("payments.confirm")) await api.confirmPayment(p.id); }
+      if (split.udhaar > 0) { await api.recordPayment(bill.id, { method: "udhaar", amountPaise: split.udhaar, dueDate: due }); saved("udhaar"); }
     },
     onSuccess: done,
+    onError: () => void refresh(),
   });
   const confirm = useMutation({ mutationFn: (id: string) => api.confirmPayment(id), onSuccess: done });
   const reject = useMutation({ mutationFn: (id: string) => api.rejectPayment(id, "Money not received"), onSuccess: done });
   const total = split.cash + split.upi + split.card + split.udhaar;
   const needUtr = split.upi > 0 && !/^\d{12}$/.test(utr);
-  const ok = total > 0 && total <= collectable && !problem && !needUtr && !utrUsed.data?.used;
+  const ok = !splitBad(text) && total > 0 && total <= collectable && !problem && !needUtr && !utrUsed.data?.used;
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <button type="button" aria-label={tr("Close panel")} onClick={onClose} className="flex-1 cursor-pointer border-0 bg-[rgba(23,20,15,.35)]" />
@@ -63,6 +69,7 @@ export function RecordPaymentPanel({ bill, onClose }: { bill: Bill; onClose: () 
               {utrUsed.data?.used && <span role="alert" className="text-[13px] font-semibold text-bad">{tr("This UTR was already used on another bill.")}</span>}
               <span className={HINT}>{tr("A less-than-balance payment leaves the rest as dues.")}</span></div>
           )}
+          {save.isError && partSaved && <p role="status" className="m-0 rounded-xl bg-[#fdf0c8] px-4 py-3 text-sm font-semibold text-[#7a4b05]">{tr("One part was already saved, so it is off this form. Check what is left and save again.")}</p>}
           <ErrorNote error={save.error ?? confirm.error ?? reject.error} />
           <button type="button" className={btnClass("primary")} disabled={!ok || save.isPending} onClick={() => save.mutate()}>{save.isPending ? tr("Saving…") : tr("Confirm payment")}</button>
         </>}

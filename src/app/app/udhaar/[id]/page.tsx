@@ -121,6 +121,7 @@ export default function Ledger({ params }: { params: Promise<{ id: string }> }) 
             <div className="flex flex-col gap-1.5"><label htmlFor="limit" className={FIELD_LABEL}>{tr("Limit for {a}", { a: d.customer.name })}</label>
               <input id="limit" key={d.limitPaise} value={lim ?? `₹${d.limitPaise / 100}`} readOnly={!owner} onChange={(e) => setLim(e.target.value)} onBlur={() => { const p = rupeesToPaise((lim ?? "").replace("₹", "")); if (owner && lim !== null && p !== null && p !== d.limitPaise) limit.mutate(p, { onSuccess: () => setLim(null) }); }} className={FIELD_INPUT} />
               <span className={HINT}>{tr("New bills above this show a warning at the counter.")}</span></div>
+            {lim !== null && rupeesToPaise(lim) === null && <span role="alert" className="text-[13px] font-semibold text-bad">{tr("Not saved. Type the limit in numbers, like 5000.")}</span>}
             <ErrorNote error={limit.error} />
             {!owner && <span className="text-[13px] font-semibold text-ink-2">{tr("Only the owner can change a limit.")}</span>}
           </section>

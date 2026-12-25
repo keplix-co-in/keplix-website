@@ -13,7 +13,7 @@ import { StockPicker } from "@/components/StockPicker";
 import { useLocked } from "@/hooks/useLocked";
 import { JobTypeTabs } from "@/components/jobflow/JobTypeTabs";
 import { Lookup, type LookupState } from "@/components/jobflow/Lookup";
-import { MoneySplit, toSplit, type SplitText } from "@/components/jobflow/MoneySplit";
+import { MoneySplit, splitBad, toSplit, type SplitText } from "@/components/jobflow/MoneySplit";
 import { balancePaise, canClose, rupees, udhaarProblem } from "@/lib/jobflow";
 import { rupeesToPaise } from "@/lib/money";
 import { todayIST } from "@/lib/dates";
@@ -50,7 +50,7 @@ function QuickJob() {
   const utrBad = split.upi > 0 && (!validUtr(utr) || utrUsed);
   const custOk = !!lk.customer || (lk.isNew && name.trim() !== "" && validMobile(phone));
   const carOk = !!lk.vehicle || ((lk.isNew || lk.addCar) && plate.length >= 6);
-  const ready = allowed && custOk && carOk && lines.length > 0 && canClose(total, split) && !problem && !utrBad;
+  const ready = allowed && custOk && carOk && lines.length > 0 && canClose(total, split) && !problem && !utrBad && !splitBad(text);
   const run = useMutation({
     mutationFn: (useCustomerId?: string) => {
       const [make, ...rest] = makeModel.trim().split(/\s+/);

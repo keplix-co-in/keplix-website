@@ -22,11 +22,13 @@ export default function Cash() {
   const allowed = can(["cash.close", "money.view"]);
   const [date, setDate] = useState(todayIST());
   const [counted, setCounted] = useState(""); const [note, setNote] = useState(""); const [bank, setBank] = useState("");
+  // another day has another drawer: what was typed for the last one must not follow
+  const pickDate = (d: string) => { if (d === date) return; setDate(d); setCounted(""); setNote(""); setBank(""); close.reset(); };
   const day = useQuery({ queryKey: ["cash", "day", date], queryFn: () => api.cashDay(date), enabled: allowed });
   const dbQ = useQuery({ queryKey: ["daybook", date], queryFn: () => api.daybook(date), enabled: allowed });
   const expQ = useQuery({ queryKey: ["expenses", date, date], queryFn: () => api.expenses({ from: date, to: date }), enabled: allowed && can("expenses.view") });
-  const close = useMutation({ mutationFn: () => api.closeCash({ date, countedPaise: rupeesToPaise(counted) ?? 0, ...(note ? { note } : {}) }), onSuccess: () => { setCounted(""); setNote(""); void qc.invalidateQueries({ queryKey: ["cash"] }); } });
-  const dayPicker = <input type="date" aria-label={tr("Day")} max={todayIST()} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-11 rounded-[10px] border border-line-strong bg-white px-3 text-[15px]" />;
+  const close = useMutation({ mutationFn: () => api.closeCash({ date, countedPaise: rupeesToPaise(counted)!, ...(note ? { note } : {}) }), onSuccess: () => { setCounted(""); setNote(""); void qc.invalidateQueries({ queryKey: ["cash"] }); } });
+  const dayPicker = <input type="date" aria-label={tr("Day")} max={todayIST()} value={date} onChange={(e) => e.target.value && pickDate(e.target.value)} className="h-11 rounded-[10px] border border-line-strong bg-white px-3 text-[15px]" />;
   // someone who only records expenses (the manager) gets that part alone: no drawer, takings or cash book, and no call for them
   if (!allowed && can("expenses.view")) return <Page><TitleBlock title={tr("Daily hisab")} subtitle={tr("Write down what the garage spent on this day.")}>{dayPicker}</TitleBlock><Expenses date={date} title={tr("Expenses")} /></Page>;
   if (!allowed) return <Page><NoAccess need={tr("Daily closing")} role={me?.role.name} person={me?.user.name} /></Page>;
@@ -95,14 +97,14 @@ export default function Cash() {
               {dbQ.data && <div className="flex flex-col gap-0.5"><span className="text-[13px] font-semibold text-ink-2">{tr("Collected")}</span><span className="font-heading text-[32px] font-bold tabular-nums text-ok-bright">{formatPaise(tot(confirmed))}</span><span className="text-[13px] text-muted">{tr("UPI")} {formatPaise(upi)} {tr("· cash")} {formatPaise(tot(mode("cash")))}</span></div>}
               {dbQ.data && <div className="flex justify-between gap-3 text-[15px]"><span>{tr("Billed")}</span><span className="font-semibold tabular-nums">{formatPaise(billed)}</span></div>}
               {expQ.data && <div className="flex justify-between gap-3 text-[15px]"><span>{tr("Expenses")}</span><span className="font-semibold tabular-nums">{formatPaise(expQ.data.totalPaise)}</span></div>}
-              {!d.closing && can("cash.close") && <Btn disabled={close.isPending || counted === "" || needNote} onClick={() => close.mutate()}>{tr("Close day")}</Btn>}
+              {!d.closing && can("cash.close") && <Btn disabled={close.isPending || cp === null || needNote} onClick={() => close.mutate()}>{tr("Close day")}</Btn>}
               <ErrorNote error={close.error} />
-              {!d.closing && can("cash.close") && (counted === "" || needNote) && <span className="text-[13px] text-muted">{counted === "" ? tr("Count the drawer first.") : tr("Add a note to close.")}</span>}
+              {!d.closing && can("cash.close") && (cp === null || needNote) && <span className="text-[13px] text-muted">{counted.trim() === "" ? tr("Count the drawer first.") : cp === null ? tr("Type the cash as a number, like 1250 or 1250.50.") : tr("Add a note to close.")}</span>}
             </section>
           </aside>
         </div>
       )}
-      <CashBookSection onPick={(d) => { setDate(d); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+      <CashBookSection onPick={(d) => { pickDate(d); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
       <p className={FOOT_NOTE}>{tr("After closing, the figures for the day are saved with the count and the note.")}</p>
     </Page>
   );

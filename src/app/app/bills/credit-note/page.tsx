@@ -25,14 +25,15 @@ function CreditNote() {
   const bq = useQuery({ queryKey: ["bill", billId], queryFn: () => api.bill(billId), enabled: allowed && !!billId });
   const [reason, setReason] = useState<(typeof REASONS)[number][0]>("wrong_amount"); const [mode, setMode] = useState<"upi" | "cash" | "udhaar">("upi"); const [utr, setUtr] = useState(""); const [credit, setCredit] = useState<Record<string, string>>({}); const [made, setMade] = useState<CreditNoteDoc | null>(null); const [billNow, setBillNow] = useState(0);
   const make = useMutation({
-    mutationFn: () => api.createCreditNote({ billId, reason, mode, utr: utr || undefined, lines: Object.entries(credit).map(([lineId, v]) => ({ lineId, creditPaise: rupeesToPaise(v) ?? 0 })).filter((l) => l.creditPaise > 0) }),
+    mutationFn: () => api.createCreditNote({ billId, reason, mode, utr: utr || undefined, lines: sel.filter((x) => x.c > 0).map((x) => ({ lineId: x.l.id, creditPaise: x.c })) }),
     // the bill reloads right after this with the credit already taken off, so keep its new total from now;
     // empty amounts also stop a second press from crediting the same money twice
-    onSuccess: (n) => { setMade(n); setBillNow((bq.data?.totalPaise ?? 0) - (n.status === "created" ? n.totalPaise : 0)); setCredit({}); setUtr(""); for (const k of ["bill", "bills", "payments", "udhaar"]) void qc.invalidateQueries({ queryKey: [k] }); },
+    onSuccess: (n) => { setMade(n); setBillNow((bq.data?.totalPaise ?? 0) - (n.status === "created" ? n.totalPaise : 0)); setCredit({}); setUtr(""); for (const k of ["bill", "bills", "payments", "udhaar", "today", "cash", "daybook"]) void qc.invalidateQueries({ queryKey: [k] }); },
   });
   if (!allowed) return <Page><NoAccess need={tr("Credit note")} role={me?.role.name} person={me?.user.name} /></Page>;
   const b = bq.data; const lines = (b?.lines ?? []).filter((l): l is typeof l & { id: string; totalPaise: number } => !!l.id && typeof l.totalPaise === "number");
   const sel = lines.map((l) => { const c = rupeesToPaise(credit[l.id] ?? "") ?? 0; const tax = l.totalPaise > 0 ? Math.round((l.taxPaise ?? 0) * Math.min(c, l.totalPaise) / l.totalPaise) : 0; return { l, c, tax }; });
+  const creditBad = lines.some((l) => (credit[l.id] ?? "").trim() !== "" && rupeesToPaise(credit[l.id] ?? "") === null);
   const taxable = sel.reduce((s, x) => s + x.c, 0); const tax = sel.reduce((s, x) => s + x.tax, 0); const total = taxable + tax;
   const cg = Math.floor(tax / 2); const over = sel.some((x) => x.c > x.l.totalPaise);
   return (
@@ -65,7 +66,8 @@ function CreditNote() {
             {mode === "upi" && <div className="flex max-w-sm flex-col gap-1.5"><label htmlFor="cn-utr" className={FIELD_LABEL}>{tr("UTR of the refund (after you send it)")}</label><input id="cn-utr" inputMode="numeric" maxLength={12} value={utr} onChange={(e) => setUtr(e.target.value.replace(/\D/g, ""))} className={`${FIELD_INPUT} font-mono`} /><span className={HINT}>{tr("Optional now. Add it later from Payments.")}</span></div>}
           </FormSection>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" className={btnClass("primary")} disabled={make.isPending || total <= 0 || over} onClick={() => make.mutate()}>{owner ? tr("Create credit note") : tr("Ask owner to approve")}</button>
+            {creditBad && <span role="alert" className="text-[13px] font-semibold text-bad">{tr("Type amounts as numbers, like 500 or 499.50.")}</span>}
+            <button type="button" className={btnClass("primary")} disabled={make.isPending || total <= 0 || over || creditBad} onClick={() => make.mutate()}>{owner ? tr("Create credit note") : tr("Ask owner to approve")}</button>
             {!owner && <span className="text-sm text-ink-2">{tr("Managers cannot cancel a bill alone. Send this to the owner to approve.")}</span>}
           </div>
         </div>
