@@ -5,10 +5,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMe } from "@/hooks/useMe";
 import { can, groupedNav, visibleNav } from "@/lib/permissions";
-import { useT } from "@/lib/i18n";
+import { useLang, useT } from "@/lib/i18n";
+import { keepPush, pushWho } from "@/lib/push";
 import { LangSwitch } from "@/components/LangSwitch";
 import { getToken, isStaffSession, signOut } from "@/lib/session";
-import { ApiError, NO_GARAGE } from "@/lib/api";
+import { api, ApiError, NO_GARAGE } from "@/lib/api";
 import { Avatar, ErrorState, Loading } from "@/components/ui";
 import { Topbar } from "@/components/shell/Topbar";
 import { PlanEnded, PlanLocked } from "@/components/PlanLocked";
@@ -46,6 +47,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => { if (setupLeft) router.replace("/setup"); }, [setupLeft, router]);
 
   const tr = useT();
+  const lang = useLang();
+  const who = me ? pushWho(me) : "";
+  useEffect(() => { if (who) void keepPush(who, lang, api.addPushDevice); }, [who, lang]);
 
   if (!checked || !hasToken || isLoading || setupLeft) return <div className="p-6"><Loading /></div>;
   if (!me) return <div className="p-6"><ErrorState what="your garage" error={error} onRetry={() => qc.invalidateQueries({ queryKey: ["me"] })} /></div>;

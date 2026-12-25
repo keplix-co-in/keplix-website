@@ -47,6 +47,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/pricing", destination: "/#plans", permanent: false },
+      // The server used to link UPI payments to a page that never existed.
+      { source: "/app/payments", destination: "/app/notifications", permanent: false },
       { source: "/privacy-policy", destination: "/privacy", permanent: true },
       // Addresses of the old marketplace site that Google and old links still know.
       { source: "/faq", destination: "/help", permanent: true },

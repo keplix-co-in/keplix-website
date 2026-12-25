@@ -5,6 +5,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, type FeedItem } from "@/lib/api";
 import { feedIcon } from "@/lib/feedIcons";
+import { PushCard } from "@/components/PushCard";
 import { PhFilters } from "./index";
 import { serverLine, serverText } from "@/lib/serverText";
 
@@ -45,6 +46,7 @@ export function PhNotifs() {
         {q.isSuccess && shown.length === 0 && <p className="m-0 p-4 text-sm text-ink-2">{tr("Nothing here.")}</p>}
       </div>
       <button type="button" onClick={markAll} className="min-h-12 cursor-pointer rounded-xl border border-[#d4cec2] bg-white text-[15px] font-semibold">{tr("Mark all as read")}</button>
+      <PushCard />
     </div>
   );
 }

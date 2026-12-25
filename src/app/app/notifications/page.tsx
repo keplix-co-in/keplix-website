@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PhoneSplit } from "@/components/phone";
+import { PushCard } from "@/components/PushCard";
 import { PhNotifs } from "@/components/phone/PhNotifs";
 import { feedIcon } from "@/lib/feedIcons";
 import { api, type FeedItem } from "@/lib/api";
@@ -86,11 +87,7 @@ function NotificationsDesk() {
           )}
         </section>
         <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-3.5">
-          <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]">
-            <span className="text-[15px] font-[650]">{tr("Notification settings")}</span>
-            <span className="text-sm text-ink-2">{tr("Choose what reaches your phone as a push, and what only shows here.")}</span>
-            <Link href="/app/more" className="text-sm font-semibold">{tr("Open my notification settings")}</Link>
-          </section>
+          <PushCard />
           <section className="rounded-2xl border border-line bg-white p-[18px] text-sm text-ink-2">{note}</section>
         </aside>
       </div>

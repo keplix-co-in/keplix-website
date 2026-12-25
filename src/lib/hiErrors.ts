@@ -238,4 +238,6 @@ export const HI_ERRORS: Record<string, string> = {
   "\"{a}\" is not a valid value for {b}": "\"{a}\" यहाँ नहीं चलेगा",
   "Too many wrong PINs. Try again after {a} minutes.": "कई बार गलत PIN डाला गया। {a} मिनट बाद फिर से कोशिश करें।",
   "{a} not found": "यह नहीं मिला। शायद हटा दिया गया है।",
+  "Phone notifications are not set up yet": "फ़ोन पर सूचना अभी चालू नहीं की गई है",
+  "This browser cannot receive notifications from KEPLIX": "इस ब्राउज़र पर KEPLIX की सूचना नहीं आ सकती",
 };

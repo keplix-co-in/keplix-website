@@ -1,5 +1,6 @@
 import type { ExportBill, ExportNote } from "./exportFiles";
 import { getToken, setStaffToken } from "./session";
+import type { DeviceBody } from "./push";
 import { idemDone, idemKey, isMoneyPost } from "./idem";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
@@ -437,6 +438,9 @@ export const api = {
   search: (q: string) => request<SearchResult>(`/search${qs({ q })}`),
   notificationsFeed: () => request<{ items: FeedItem[] }>("/notifications/feed").then((r) => r.items),
   notifications: () => request<{ notifications: Notice[]; unread: number }>("/notifications"),
+  push: () => request<{ publicKey: string | null; kinds: string[]; off: string[]; devices: number }>("/push"),
+  addPushDevice: (b: DeviceBody) => request<{ ok: boolean }>("/push/devices", { method: "POST", body: JSON.stringify(b) }),
+  setPushOff: (off: string[]) => request<{ ok: boolean; off: string[] }>("/push", { method: "PATCH", body: JSON.stringify({ off }) }),
   // Phase 2
   parts: (p: { q?: string; low?: string } = {}) => request<{ parts: Part[] }>(`/parts${qs(p)}`).then((r) => r.parts),
   part: (id: string) => request<PartDetail>(`/parts/${id}`),

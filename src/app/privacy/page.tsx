@@ -35,6 +35,7 @@ export default function Privacy() {
         ["Google", "Only if the owner signs in with Google"],
         ["OpenStreetMap", "Finds an address from the map position, only when the owner taps the location button"],
         ["WhatsApp", "Opens with a message ready. The person at the garage sends it"],
+        ["Your browser's notification service (such as Google, Mozilla, Microsoft or Apple)", "Only if staff turn on phone notifications. It carries the message in encrypted form. We put no customer name, phone, number plate or amount in it"],
         ["Voice typing in the browser", "Only if staff use the microphone. The browser maker may process the speech on its own servers"],
       ]} />
       <p>Some of these services may handle details outside India. We also share details when the law requires it.</p></>],
@@ -57,7 +58,7 @@ export default function Privacy() {
       <p>We reply within 7 days and finish within 30 days. If you are not satisfied, you can complain to the Data Protection Board of India.</p></>],
     ["How we protect it", <><p>Connections are encrypted, each role sees only what it is allowed to see, and changes to money are recorded. No system is perfectly safe. If a breach affects you, we will tell you and the Data Protection Board as the law requires.</p></>],
     ["Children", <><p>KEPLIX is for businesses. It is not meant for anyone under 18.</p></>],
-    ["On your device", <><p>We keep unfinished forms, sign-in details and small settings in your browser. We do not use advertising or tracking cookies.</p></>],
+    ["On your device", <><p>We keep unfinished forms, sign-in details and small settings in your browser. If you turn on phone notifications, we keep the address your browser gives us for them until you turn them off or sign out. We do not use advertising or tracking cookies.</p></>],
     ["Contact and changes", <>
       <p>Grievance officer, {COMPANY}. Email: {privacy}. Post: {ADDRESS}.</p>
       <p>We will tell garage owners in the app before an important change to this policy.</p></>],

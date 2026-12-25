@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { pushIsOn, turnOffPush } from "@/lib/push";
 
 const STAFF_KEY = "garage-os-staff-token";
 let sb: SupabaseClient | null = null;
@@ -34,7 +35,9 @@ export async function getToken(): Promise<string | null> {
 /** Customer data kept on this device (bill draft, signup draft, recent searches): wiped at sign-out so the next person on a shared phone/PC sees none of it. */
 const DEVICE_KEYS = ["keplix.billdraft", "gos_signup_draft", "gos-recent-searches"];
 export async function signOut() {
+  const token = pushIsOn() ? await getToken().catch(() => null) : null;
   setStaffToken(null);
   if (typeof window !== "undefined") for (const k of DEVICE_KEYS) { try { localStorage.removeItem(k); } catch { /* private mode */ } }
+  await turnOffPush(token); // the next person on this phone must not get this person's notifications
   await supabase()?.auth.signOut();
 }
