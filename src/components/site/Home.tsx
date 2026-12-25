@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppTour } from "./AppTour";
+import { LaunchCountdown } from "./LaunchCountdown";
 import { LoginLink } from "./LoginLink";
 import { Road } from "./Road";
 
@@ -32,6 +33,7 @@ function Hero() {
         <p style={{ fontSize: "clamp(18px,1.5vw,20px)", lineHeight: 1.5, margin: "12px 0 24px", maxWidth: "52ch" }}>
           Job cards, estimates on WhatsApp, GST bills and UPI payments for Indian garages.
         </p>
+        <LaunchCountdown />
         <Link className="b bw" href="/signup" style={{ display: "inline-flex", alignItems: "center", minHeight: "52px", boxSizing: "border-box", padding: "6px 24px", borderRadius: "8px", fontFamily: "var(--kx-head)", fontWeight: 650, lineHeight: 1.2, textDecoration: "none", textAlign: "center", background: "#fff", color: "#9d0c24", border: "2px solid #fff", minWidth: "220px", justifyContent: "center", fontSize: "20px" }}>
           Start free
         </Link>
