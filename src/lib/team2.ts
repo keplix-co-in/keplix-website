@@ -1,7 +1,7 @@
 import { body, qs, request } from "@/lib/api";
 
 /** Round 5 calls: salary sheet, advances, incentives, per-person overrides, mechanic report, team overview, monthly/profit/customer reports, settings. */
-export interface PayRow { membershipId: string; name: string; role: string; type: "monthly" | "daily"; days: number; ratePaise: number; payPaise: number; incentivePaise: number; advancePaise: number; netPaise: number; paid: { mode: string; paidAt: string } | null }
+export interface PayRow { membershipId: string; name: string; phone?: string | null; role: string; type: "monthly" | "daily"; days: number; ratePaise: number; payPaise: number; incentivePaise: number; advancePaise: number; netPaise: number; paid: { mode: string; paidAt: string } | null }
 export interface Sheet { month: string; workingDays: number; rows: PayRow[]; totals: { netPaise: number; paidPaise: number; duePaise: number; paidCount: number; advancesCutPaise: number; laterAdvancesPaise: number } }
 export interface Rules { perJobPaise: number; sharePct: number; targetPaise: number }
 export interface IncRow { membershipId: string; name: string; jobs: number; labourPaise: number; above: number; r1: number; r2: number; total: number }

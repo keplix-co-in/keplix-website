@@ -21,18 +21,21 @@ export default function Payroll() {
   const locked = useLocked("payroll");
   const [month, setMonth] = useState(monthIST());
   const [mode, setMode] = useState<"upi" | "cash" | "bank">("upi");
+  const [ask, setAsk] = useState<string | null>(null); // the person whose salary is about to be marked paid
   const owner = me.data?.role.key === "owner";
   const allowed = owner || me.data?.role.key === "accountant" || (can("money.view") && can("reports.view"));
   const q = useQuery({ queryKey: ["payroll", month], queryFn: () => team2.sheet(month), enabled: !!allowed });
-  const pay = useMutation({ mutationFn: (id: string) => team2.pay(id, month, mode), onSuccess: () => { void qc.invalidateQueries({ queryKey: ["payroll"] }); void qc.invalidateQueries({ queryKey: ["expenses"] }); } });
+  const pay = useMutation({ mutationFn: (id: string) => team2.pay(id, month, mode), onSuccess: () => { setAsk(null); void qc.invalidateQueries({ queryKey: ["payroll"] }); void qc.invalidateQueries({ queryKey: ["expenses"] }); } });
   if (me.isLoading) return <Loading />;
   if (!allowed) return <NoAccess need={tr("View the salary sheet")} person={me.data?.user.name} role={me.data?.role.name} />;
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <ErrorState what={tr("the salary sheet")} error={q.error} onRetry={() => q.refetch()} />;
   const s = q.data; const t = s.totals;
+  const by = tr(MODES.find((m) => m[0] === mode)![1]);
+  const asked = s.rows.find((r) => r.membershipId === ask && !r.paid);
   const slip = async (r: PayRow) => {
     const text = tr("Namaste {a}, your {b} salary: pay {c}, incentive {d}, advance cut {e}. Net {f}.", { a: r.name.split(" ")[0], b: monthName(month), c: formatPaise(r.payPaise), d: formatPaise(r.incentivePaise), e: formatPaise(r.advancePaise), f: formatPaise(r.netPaise) });
-    window.open(waLink("", text), "_blank", "noopener");
+    window.open(waLink(r.phone, text), "_blank", "noopener");
   };
   return (
     <div className="flex flex-col gap-6">
@@ -54,7 +57,18 @@ export default function Payroll() {
         <span className="text-muted">{tr("Paying by")}</span>
         <div role="group" aria-label={tr("Paying by")} className="flex gap-2">{MODES.map(([k, l]) => <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)} className={`h-9 rounded-full border px-3.5 text-sm font-semibold ${mode === k ? "border-ink bg-ink text-paper" : "border-line-strong bg-white"}`}>{tr(l)}</button>)}</div>
       </div>
-      {pay.error && <ErrorNote error={pay.error} />}
+      {asked && (
+        <section role="alertdialog" aria-labelledby="sure-h" aria-describedby="sure-d" onKeyDown={(e) => { if (e.key === "Escape" && !pay.isPending) setAsk(null); }} className="flex flex-col gap-3 rounded-2xl border border-line-strong bg-white p-5">
+            <h2 id="sure-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Are you sure?")}</h2>
+            <p id="sure-d" className="m-0 text-[15px]">{tr("Mark {a} as paid to {b} by {c} for {d}?", { a: formatPaise(asked.netPaise), b: asked.name, c: by, d: `${monthName(month)} ${month.slice(0, 4)}` })}</p>
+            <p className="m-0 text-sm text-ink-2">{mode === "cash" ? tr("It is added to Expenses and goes out of the cash drawer. It cannot be undone.") : tr("It is added to Expenses. It cannot be undone. KEPLIX does not send the money; pay it yourself first.")}</p>
+            {pay.error && <ErrorNote error={pay.error} />}
+            <div className="flex flex-wrap gap-2">
+              <Button autoFocus disabled={pay.isPending} onClick={() => pay.mutate(asked.membershipId)}>{pay.isPending ? tr("Saving…") : tr("Yes, mark paid")}</Button>
+              <Button variant="ghost" disabled={pay.isPending} onClick={() => setAsk(null)}>{tr("Go back")}</Button>
+            </div>
+        </section>
+      )}
       {owner && !locked && <StaffAdvance rows={s.rows} month={month} />}
       <DataTable<PayRow> label={tr("Salary sheet")} min={900} rows={s.rows} rowKey={(r) => r.membershipId} empty={tr("Nobody has a salary set yet. Add it on the staff page.")}
         cols={[
@@ -69,7 +83,7 @@ export default function Payroll() {
           { header: "Status", w: "minmax(0,1.3fr)", cell: (r) => (
             <span className="flex flex-col items-start gap-1">
               {r.paid ? <span className="rounded-full bg-[#d8f3e1] px-2.5 py-0.5 text-[13px] font-semibold text-[#135c32]">{tr("Paid by {a}", { a: r.paid.mode.toUpperCase() })}</span>
-                : !locked && <Button size="sm" disabled={pay.isPending} onClick={() => pay.mutate(r.membershipId)}>{tr("Mark paid by")} {tr(MODES.find((m) => m[0] === mode)![1])}</Button>}
+                : !locked && <Button size="sm" disabled={pay.isPending} onClick={() => { pay.reset(); setAsk(r.membershipId); }}>{tr("Mark paid by")} {by}</Button>}
               <button type="button" className="text-[13px] font-semibold underline" onClick={() => slip(r)}>{tr("Share payslip")}</button>
             </span>) },
         ]} />

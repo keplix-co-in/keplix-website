@@ -15,11 +15,12 @@ import { downloadCsv, waLink } from "@/lib/moneyUi";
 const GRID = "grid-cols-[minmax(0,1.6fr)_60px_minmax(0,.9fr)_minmax(0,.9fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.6fr)]";
 const BUCKET_COLOR = ["#d8b97a", "#e08a4a", "#b42318", "#7a1313"];
 const agoText = (iso: string | null, tr: (en: string, vars?: Record<string, string | number>) => string) => { if (!iso) return tr("Not yet"); const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000); return d <= 0 ? tr("Today") : d === 1 ? tr("Yesterday") : tr("{a} days ago", { a: d }); };
-const SCHED: { k: keyof UdhaarSettings["schedule"]; t: string; d: string }[] = [
-  { k: "first", t: tk("First reminder"), d: tk("3 days after the bill") },
-  { k: "repeat", t: tk("Then every"), d: tk("7 days, polite WhatsApp in Hindi or English as the customer prefers") },
-  { k: "stop", t: tk("Stop after"), d: tk("4 reminders, then it shows red for you to call") },
-  { k: "window", t: tk("Send between"), d: tk("10 am and 7 pm only, never on Sunday") },
+/** Advice only. Nothing goes out by itself, so these are plain lines, not switches that look automatic. */
+const ADVICE: { t: string; d: string }[] = [
+  { t: tk("First reminder"), d: tk("3 days after the bill") },
+  { t: tk("Then every"), d: tk("7 days, in Hindi or English as the customer prefers") },
+  { t: tk("After 4 reminders"), d: tk("Call the customer yourself") },
+  { t: tk("Good time to send"), d: tk("10 am to 7 pm, not on Sunday") },
 ];
 
 function UdhaarDesk() {
@@ -28,7 +29,6 @@ function UdhaarDesk() {
   const allowed = can("udhaar.view"); const owner = can("roles.manage");
   const q = useQuery({ queryKey: ["udhaar", "page"], queryFn: () => api.udhaarPage(), enabled: allowed });
   const [sent, setSent] = useState<Record<string, boolean>>({});
-  const [editSched, setEditSched] = useState(false);
   const [bulk, setBulk] = useState<{ customer: { id: string; name: string; phone?: string | null }; balancePaise: number }[] | null>(null);
   const remind = useMutation({ mutationFn: (id: string) => api.udhaarRemind(id, "whatsapp"), onSuccess: (_r, id) => { setSent((s) => ({ ...s, [id]: true })); void qc.invalidateQueries({ queryKey: ["udhaar"] }); } });
   const save = useMutation({ mutationFn: (b: Partial<UdhaarSettings>) => api.udhaarSettings(b), onSuccess: () => qc.invalidateQueries({ queryKey: ["udhaar"] }) });
@@ -63,7 +63,7 @@ function UdhaarDesk() {
               {d.buckets.map((b, i) => b.totalPaise > 0 && <span key={b.key} style={{ width: `${(b.totalPaise / d.totalPaise) * 100}%`, background: BUCKET_COLOR[i] }} />)}
             </div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3.5">
-              {d.buckets.map((b, i) => <div key={b.key} className="flex flex-col gap-0.5"><span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-2"><span className="size-2.5 rounded-sm" style={{ background: BUCKET_COLOR[i] }} />{tr(b.label)}</span><span className="text-lg font-bold tabular-nums">{formatPaise(b.totalPaise)}</span><span className="text-[13px] text-muted">{b.names.length ? b.names.join(", ") : i === 3 ? tr("None. Keep it that way.") : tr("No one")}</span></div>)}
+              {d.buckets.map((b, i) => <div key={b.key} className="flex flex-col gap-0.5"><span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-2"><span className="size-2.5 rounded-sm" style={{ background: BUCKET_COLOR[i] }} />{tr(b.label)}</span><span className="text-lg font-bold tabular-nums">{formatPaise(b.totalPaise)}</span><span className="text-[13px] text-muted">{b.names.length ? `${b.names.slice(0, 3).join(", ")}${b.names.length > 3 ? ` ${tr("and {n} more", { n: b.names.length - 3 })}` : ""}` : i === 3 ? tr("None. Keep it that way.") : tr("No one")}</span></div>)}
             </div>
           </section>
           <TableShell label={tr("Dues by customer")} minW={980}>
@@ -89,12 +89,9 @@ function UdhaarDesk() {
           </TableShell>
           <div className="flex flex-wrap items-start gap-5">
             <section aria-labelledby="rs-h" className="flex min-w-[300px] flex-[1_1_420px] flex-col gap-3 rounded-2xl border border-line bg-white p-[18px]">
-              <div className="flex items-center justify-between"><h2 id="rs-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Reminder schedule")}</h2>{owner ? <button type="button" className={btnClass("small")} onClick={() => setEditSched((v) => !v)}>{editSched ? tr("Done") : tr("Edit")}</button> : <span className="text-[13px] font-semibold text-muted">{tr("View only")}</span>}</div>
-              {SCHED.map((s) => { const on = d.settings.schedule[s.k]; return (
-                <div key={s.k} className="flex items-center justify-between gap-3 border-t border-[#f0ece4] pt-3 first-of-type:border-t-0"><div className="flex flex-col"><span className="text-[15px] font-semibold">{tr(s.t)}</span><span className="text-sm text-ink-2">{tr(s.d)}</span></div>
-                  <button type="button" role="switch" aria-checked={on} aria-label={tr(s.t)} disabled={!editSched || save.isPending} onClick={() => save.mutate({ schedule: { [s.k]: !on } as UdhaarSettings["schedule"] })} className={`relative h-6 w-11 flex-none rounded-full border-0 ${on ? "bg-ok-bright" : "bg-line-strong"} ${editSched ? "cursor-pointer" : "cursor-default opacity-90"}`}><span className={`absolute top-0.5 size-5 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`} /></button></div>
-              ); })}
-              <span className={FOOT_NOTE}>{tr("Reminders go from your own WhatsApp number when you tap Remind.")}</span>
+              <h2 id="rs-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("When to remind")}</h2>
+              {ADVICE.map((x) => <div key={x.t} className="flex flex-col border-t border-[#f0ece4] pt-3 first-of-type:border-t-0"><span className="text-[15px] font-semibold">{tr(x.t)}</span><span className="text-sm text-ink-2">{tr(x.d)}</span></div>)}
+              <span className={FOOT_NOTE}>{tr("KEPLIX does not send reminders by itself. They go from your own WhatsApp number when you tap Remind.")}</span>
             </section>
             <section aria-labelledby="cl-h" className="flex min-w-[300px] flex-[1_1_420px] flex-col gap-3 rounded-2xl border border-line bg-white p-[18px]">
               <h2 id="cl-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Credit limit")}</h2>

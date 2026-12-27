@@ -411,7 +411,7 @@ export const api = {
   billsSummary: () => request<BillsSummary>("/bills-summary"),
   bills: (p: { status?: string; unpaid?: string } = {}) => request<{ bills: BillRow[] }>(`/bills${qs(p)}`).then((r) => r.bills),
   /** One page of bills (100), newest first. Pass the last page's nextCursor for "Load more"; from/to are IST dates; q searches customer, plate and bill number over every bill. */
-  billsPage: (p: { from?: string; to?: string; cursor?: string; q?: string } = {}) => request<{ bills: BillRow[]; nextCursor: string | null }>(`/bills${qs(p)}`),
+  billsPage: (p: { from?: string; to?: string; cursor?: string; q?: string; tab?: string } = {}) => request<{ bills: BillRow[]; nextCursor: string | null }>(`/bills${qs(p)}`),
   /** Tab counts over ALL bills in the date range. */
   billCounts: (p: { from?: string; to?: string; q?: string } = {}) => request<{ counts: { all: number; paid: number; part: number; udhaar: number; cancelled: number } }>(`/bills/counts${qs(p)}`).then((r) => r.counts),
   billsExport: (p: { from?: string; to?: string } = {}) => request<{ bills: ExportBill[]; creditNotes: ExportNote[] }>(`/bills/export${qs(p)}`),

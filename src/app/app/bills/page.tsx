@@ -41,7 +41,7 @@ function Bills() {
   const [find, setFind] = useState("");
   useEffect(() => { const t = setTimeout(() => setFind(q.trim()), 300); return () => clearTimeout(t); }, [q]);
   const sp = { ...span(range), ...(find ? { q: find } : {}) };
-  const bq = useInfiniteQuery({ queryKey: ["bills", "page", sp.from, sp.to, find], placeholderData: keepPreviousData, initialPageParam: undefined as string | undefined, queryFn: ({ pageParam }) => api.billsPage({ ...sp, cursor: pageParam }), getNextPageParam: (l) => l.nextCursor ?? undefined, enabled: allowed });
+  const bq = useInfiniteQuery({ queryKey: ["bills", "page", sp.from, sp.to, find, tab], placeholderData: keepPreviousData, initialPageParam: undefined as string | undefined, queryFn: ({ pageParam }) => api.billsPage({ ...sp, ...(tab === "all" ? {} : { tab }), cursor: pageParam }), getNextPageParam: (l) => l.nextCursor ?? undefined, enabled: allowed });
   const cq = useQuery({ queryKey: ["bills", "counts", sp.from, sp.to, find], placeholderData: keepPreviousData, queryFn: () => api.billCounts(sp), enabled: allowed });
   const totals = useQuery({ queryKey: ["bills", "summary"], queryFn: () => api.billsSummary(), enabled: allowed });
   if (!allowed) return <Page><NoAccess need={tr("View bills")} role={me?.role.name} person={me?.user.name} /></Page>;
@@ -53,7 +53,9 @@ function Bills() {
   const rows = found.filter((b) => inTab(b, tab));
   const t = totals.data;
   const money = (p?: number) => (p === undefined ? "—" : formatPaise(p));
-  const groups = [...new Set(rows.map((b) => b.customer?.name ?? "—"))].map((name) => ({ name, list: rows.filter((b) => (b.customer?.name ?? "—") === name) }));
+  // by the customer, not the name: two different people called Amit must not share one total
+  const who = (b: BillRow) => b.customer?.id ?? b.customer?.name ?? "—";
+  const groups = [...new Set(rows.map(who))].map((key) => { const list = rows.filter((b) => who(b) === key); return { key, name: list[0]!.customer?.name ?? "—", phone: list[0]!.customer?.phone, list }; });
   const justOpen = (b: BillRow) => kindOf(b) === "paid" || kindOf(b) === "cancelled" || !can("payments.record");
   const cta = (b: BillRow) => (justOpen(b) ? tr("Open") : tr("Record payment"));
   const href = (b: BillRow) => (justOpen(b) ? `/app/bills/${b.id}` : `/app/bills/${b.id}?pay=1`);
@@ -101,10 +103,10 @@ function Bills() {
         </TableShell>
       ) : (
         <div className="flex flex-col gap-3">
-          {groups.map((g) => { const isOpen = open[g.name] ?? false; const live2 = g.list.filter((b) => b.status !== "cancelled"); return (
-            <section key={g.name} aria-label={g.name} className="overflow-hidden rounded-2xl border border-line bg-white">
-              <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? tr("Hide") : tr("Show")} · ${tr("Bills of {a}", { a: g.name })}`} onClick={() => setOpen({ ...open, [g.name]: !isOpen })} className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 border-0 bg-white px-4 py-3.5 text-left">
-                <span className="flex flex-col"><span className="text-base font-bold">{g.name}</span><span className="text-[13px] text-muted">{(g.list.length === 1 ? tr("1 bill") : tr("{a} bills", { a: g.list.length }))}</span></span>
+          {groups.map((g) => { const isOpen = open[g.key] ?? false; const live2 = g.list.filter((b) => b.status !== "cancelled"); return (
+            <section key={g.key} aria-label={g.name} className="overflow-hidden rounded-2xl border border-line bg-white">
+              <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? tr("Hide") : tr("Show")} · ${tr("Bills of {a}", { a: g.name })}`} onClick={() => setOpen({ ...open, [g.key]: !isOpen })} className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 border-0 bg-white px-4 py-3.5 text-left">
+                <span className="flex flex-col"><span className="text-base font-bold">{g.name}</span><span className="text-[13px] text-muted">{g.phone ? `${g.phone} · ` : ""}{(g.list.length === 1 ? tr("1 bill") : tr("{a} bills", { a: g.list.length }))}</span></span>
                 <span className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm tabular-nums"><span>{tr("Billed")} <b>{formatPaise(sum(live2, (b) => b.totalPaise))}</b></span><span>{tr("Paid")} <b>{formatPaise(sum(g.list, (b) => b.paidPaise))}</b></span><span className={sum(live2, (b) => b.balancePaise) > 0 ? "text-bad" : ""}>{tr("Balance")} <b>{formatPaise(sum(live2, (b) => b.balancePaise))}</b></span><span aria-hidden className="text-lg font-bold">{isOpen ? "−" : "+"}</span></span>
               </button>
               {isOpen && <TableShell label={tr("Bills of {a}", { a: g.name })} minW={1060}>{head}{g.list.map(row)}</TableShell>}

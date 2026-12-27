@@ -24,6 +24,28 @@ const waitingLong = (j: JobSummary) => j.status === "estimate_sent" && hoursSinc
 const amount = (j: JobSummary, prices: boolean) => (!prices || j.estimatePaise === undefined ? "" : j.estimatePaise > 0 ? formatPaise(j.estimatePaise) : "₹—");
 const LIST_GRID = "grid-cols-[minmax(0,1.3fr)_minmax(0,1.7fr)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.1fr)_90px_minmax(0,.9fr)]";
 
+const FIRST = 8; // cards a column shows before "Show more"
+
+/** One column of the board. Cars still here come first, the longest wait on top; delivered cars are folded into one line. */
+function Column({ stage, cards, loading }: { stage: string; cards: JobSummary[]; loading: boolean }) {
+  const tr = useT();
+  const [all, setAll] = useState(false); const [gone, setGone] = useState(false);
+  const here = cards.filter((j) => j.status !== "delivered").sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""));
+  const left = cards.filter((j) => j.status === "delivered").sort((a, b) => (b.deliveredAt ?? b.createdAt ?? "").localeCompare(a.deliveredAt ?? a.createdAt ?? ""));
+  const more = here.length - FIRST;
+  const line = "min-h-11 cursor-pointer rounded-xl border border-line-strong bg-white px-3 text-left text-sm font-[650] text-ink";
+  return (
+    <section aria-label={tr(stage)} className="flex content-start flex-col gap-2.5 rounded-2xl bg-[#f2efe8] p-3">
+      <div className="flex items-center justify-between px-1 py-0.5"><span className="text-sm font-[650]">{tr(stage)}</span><span className="rounded-full bg-white px-[9px] py-px text-xs font-[650] tabular-nums">{cards.length}</span></div>
+      {(all ? here : here.slice(0, FIRST)).map((j) => <BoardCard key={j.id} j={j} />)}
+      {more > 0 && <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className={line}>{all ? tr("Show less") : tr("Show {n} more", { n: more })}</button>}
+      {left.length > 0 && <button type="button" aria-expanded={gone} onClick={() => setGone(!gone)} className={line}>{tr("Delivered: {n}", { n: left.length })} <span className="font-normal text-ink-2">{gone ? tr("Hide") : tr("Show")}</span></button>}
+      {gone && left.map((j) => <BoardCard key={j.id} j={j} />)}
+      {cards.length === 0 && !loading && <span className="px-1 py-2 text-[13px] text-muted">{tr("Nothing here.")}</span>}
+    </section>
+  );
+}
+
 function BoardCard({ j }: { j: JobSummary }) {
   const tr = useT();
   const who = j.assignedTo?.name;
@@ -93,7 +115,7 @@ function Jobs() {
           {isMech && <span className="text-sm text-ink-2">{tr("Showing only the jobs given to you")}</span>}
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm tabular-nums text-ink-2" aria-live="polite">{shown.length} {shown.length === 1 ? "job" : "jobs"}</span>
+          <span className="text-sm tabular-nums text-ink-2" aria-live="polite">{shown.length === 1 ? tr("1 job") : tr("{a} jobs", { a: shown.length })}</span>
           <Segmented label={tr("View")} value={view} onChange={setView} options={[{ value: "board", label: tr("Board") }, { value: "list", label: tr("List") }]} />
         </div>
       </div>
@@ -106,16 +128,7 @@ function Jobs() {
       {view === "board" ? (
         <div className="overflow-x-auto pb-1.5">
           <div className="grid min-w-[980px] grid-cols-4 gap-3">
-            {STAGES.map((stage) => {
-              const cards = shown.filter((j) => stageOf(j) === stage);
-              return (
-                <section key={stage} aria-label={tr(stage)} className="flex content-start flex-col gap-2.5 rounded-2xl bg-[#f2efe8] p-3">
-                  <div className="flex items-center justify-between px-1 py-0.5"><span className="text-sm font-[650]">{tr(stage)}</span><span className="rounded-full bg-white px-[9px] py-px text-xs font-[650] tabular-nums">{cards.length}</span></div>
-                  {cards.map((j) => <BoardCard key={j.id} j={j} />)}
-                  {cards.length === 0 && !q.isLoading && <span className="px-1 py-2 text-[13px] text-muted">{tr("Nothing here.")}</span>}
-                </section>
-              );
-            })}
+            {STAGES.map((stage) => <Column key={stage} stage={stage} cards={shown.filter((j) => stageOf(j) === stage)} loading={q.isLoading} />)}
           </div>
         </div>
       ) : (
