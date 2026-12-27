@@ -66,7 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const has = (href: string) => nav.some((n) => n.href === href);
   const money = ["/app/bills", "/app/udhaar", "/app/cash"].find(has);
   const tabs: { href: string; label: string; icon: string; mid?: boolean }[] = [
-    { href: "/app/today", label: "Today", icon: NAV_ICONS["/app/today"] },
+    { href: "/app/today", label: "Dashboard", icon: NAV_ICONS["/app/today"] },
     ...(has("/app/jobs") ? [{ href: "/app/jobs", label: mechanicOnly ? "My jobs" : "Jobs", icon: NAV_ICONS["/app/jobs"] }] : []),
     ...(can(me.permissions, "jobs.create") ? [{ href: "/app/jobs/new", label: "New job", icon: "M12 5v14M5 12h14", mid: true }] : []),
     ...(money ? [{ href: money, label: "Finance", icon: NAV_ICONS["/app/cash"] }] : []),
@@ -81,7 +81,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const planLine = [me.garage.city, planName].filter(Boolean).join(" · ");
 
   return (
-    <div className="min-h-screen bg-paper md:flex">
+    <div className={`min-h-screen md:flex ${path === "/app/today" ? "bg-[#f5f7fd]" : "bg-paper"}`}>
       <aside className="hidden w-[248px] shrink-0 flex-col gap-[18px] bg-night px-3 pb-5 pt-4 text-night-text md:sticky md:top-0 md:flex md:h-screen md:overflow-y-auto">
         <div className="flex items-center gap-2.5 border-b border-night-line px-2 pb-2.5 pt-1.5">
           {/* eslint-disable-next-line @next/next/no-img-element -- static brand logo (white text, for the dark sidebar) */}

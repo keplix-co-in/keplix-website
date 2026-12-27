@@ -12,7 +12,7 @@ import { PhoneSplit } from "@/components/phone";
 import { PhMyJobs } from "@/components/phone/PhMyJobs";
 import { formatPaise } from "@/lib/money";
 import { todayIST } from "@/lib/dates";
-import { STAGES, jobHref, stageOf } from "@/lib/stages";
+import { STAGES, jobHref, stageFromKey, stageOf } from "@/lib/stages";
 
 /** Jobs board (JobsBoard board): board and list views of every car, with range and mechanic filters. Accountants have no jobs access. */
 const hhmm = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) : "");
@@ -49,6 +49,7 @@ function Jobs() {
   const sp = useSearchParams();
   const router = useRouter();
   const statusParam = sp.get("status") ?? "";
+  const stageParam = stageFromKey(sp.get("stage"));
   const can = useCan();
   const canBill = can("bills.create");
   const { data: me } = useMe();
@@ -73,6 +74,8 @@ function Jobs() {
   };
   let jobs = all.filter((j) => (mech === "All" ? true : mech === "Not given" ? !j.assignedTo : j.assignedTo?.name === mech));
   jobs = jobs.filter((j) => (statusParam ? j.status === statusParam : j.status !== "cancelled"));
+  if (stageParam) jobs = jobs.filter((j) => j.status !== "delivered" && j.status !== "cancelled" && stageOf(j) === stageParam); // the same cars the Dashboard counted
+
   const shown = jobs.filter(inRange);
 
   return (
@@ -96,6 +99,7 @@ function Jobs() {
       </div>
 
       {statusParam && <p className="m-0 text-sm text-ink-2">{tr("Showing only")} {statusParam.replace(/_/g, " ")} {tr("jobs.")} <button type="button" className="font-semibold underline" onClick={() => router.push("/app/jobs")}>{tr("Show all")}</button></p>}
+      {stageParam && <p className="m-0 text-sm text-ink-2">{tr("Showing only: {a}", { a: tr(stageParam) })} <button type="button" className="min-h-11 font-semibold underline" onClick={() => router.push("/app/jobs")}>{tr("Show all")}</button></p>}
       {q.isLoading && <Loading />}
       <ErrorNote error={q.error} />
 

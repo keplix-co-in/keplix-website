@@ -6,6 +6,7 @@ import { HI_APP3 } from "./hiApp3";
 import { HI_APP4 } from "./hiApp4";
 import { HI_LISTS } from "./hiLists";
 import { HI_FIXES } from "./hiFixes";
+import { HI_HISAB } from "./hiHisab";
 import { HI_PLANS } from "./hiPlans";
 import { HI_SETUP } from "./hiSetup";
 import { HI_SERVER } from "@/lib/hiServer";
@@ -225,6 +226,34 @@ const HI_BASE: Record<string, string> = {
   "UPI goes straight to {id}.": "UPI सीधे {id} पर आता है।",
   "Call customer": "ग्राहक को फ़ोन करें",
   "UPI + cash": "UPI + कैश",
+  // Dashboard
+  "Weekly": "हफ़्ते का",
+  "Check-in vehicle": "गाड़ी चेक-इन करें",
+  "View reports": "रिपोर्ट देखें",
+  "View all jobs": "सभी जॉब देखें",
+  "{n} vs yesterday": "कल से {n}",
+  "Same as yesterday": "कल जितना ही",
+  "Nothing by this time yesterday": "कल इस समय तक कुछ नहीं",
+  "Nothing yet today": "आज अभी कुछ नहीं",
+  "+{n}% growth": "+{n}% बढ़त",
+  "Great day!": "शानदार दिन!",
+  "Your collections are up by {n}% compared to this time yesterday.": "कल इस समय के मुकाबले आपकी वसूली {n}% ज़्यादा है।",
+  "{n}% less so far": "अब तक {n}% कम",
+  "Slower than yesterday": "कल से धीमा",
+  "Your collections are down by {n}% compared to this time yesterday.": "कल इस समय के मुकाबले आपकी वसूली {n}% कम है।",
+  "You have collected as much as by this time yesterday.": "कल इस समय तक जितना आया था, उतना ही आया है।",
+  "Good start!": "अच्छी शुरुआत!",
+  "Nothing had come in by this time yesterday.": "कल इस समय तक कुछ नहीं आया था।",
+  "Money is coming in": "पैसा आ रहा है",
+  "{a} collected so far today.": "आज अब तक {a} आया।",
+  "No money in yet today": "आज अभी पैसा नहीं आया",
+  "Payments you record will show here.": "दर्ज किए गए भुगतान यहाँ दिखेंगे।",
+  "Here's your work for today": "आज का आपका काम",
+  "Here's what's happening at your garage today": "आज आपके गैराज में क्या हो रहा है",
+  "Money this week": "इस हफ़्ते का पैसा",
+  "Money this month": "इस महीने का पैसा",
+  "My cars": "मेरी गाड़ियाँ",
+  "Tell the customer it is ready": "ग्राहक को बताएँ कि गाड़ी तैयार है",
 };
 
-export const HI: Record<string, string> = { ...HI_ERRORS, ...HI_LISTS, ...HI_BILLS, ...HI_JOBS, ...HI_APP1, ...HI_APP2, ...HI_APP3, ...HI_APP4, ...HI_BASE, ...HI_FIXES, ...HI_PLANS, ...HI_SETUP, ...HI_REST, ...HI_SERVER };
+export const HI: Record<string, string> = { ...HI_ERRORS, ...HI_LISTS, ...HI_BILLS, ...HI_JOBS, ...HI_APP1, ...HI_APP2, ...HI_APP3, ...HI_APP4, ...HI_BASE, ...HI_FIXES, ...HI_HISAB, ...HI_PLANS, ...HI_SETUP, ...HI_REST, ...HI_SERVER };

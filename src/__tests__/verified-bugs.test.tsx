@@ -75,19 +75,17 @@ describe("part asked by the mechanic", () => {
   });
 });
 
-describe("Today", () => {
-  it("messages each ready customer and links the estimate with its total; delivered cars leave the board", async () => {
+describe("Dashboard", () => {
+  it("counts the cars at each stage, leaves out delivered ones, and every stage opens its own list", async () => {
     t.today.mockResolvedValue({ date: "2026-12-21", jobs: [
-      card({}),
-      card({ id: "j2", number: 2, status: "estimate_sent", customerName: "Ravi", estimateToken: "tok1", estimateTotalPaise: 59000 }),
-      card({ id: "j3", number: 3, status: "delivered", complaint: "Puncture gone", billed: true }),
-    ] });
+      card({ status: "in_progress" }), card({ id: "j4", number: 4, status: "in_progress" }),
+      card({ id: "j3", number: 3, status: "delivered", billed: true }),
+    ], payments: [{ id: "p1" }], udhaar: { totalPaise: 59000, customerCount: 1, rows: [] } });
     wrap(<Today />);
-    await screen.findAllByText("Send WhatsApp");
-    const links = screen.getAllByRole("link").map((a) => decodeURIComponent(a.getAttribute("href") ?? ""));
-    expect(links.some((h) => h.startsWith("https://wa.me/919811022457") && h.includes("Neha") && h.includes("is ready at Sharma Auto"))).toBe(true);
-    expect(links.some((h) => h.includes("₹590") && h.includes("/e/tok1"))).toBe(true);
-    expect(screen.queryByText("Puncture gone")).not.toBeInTheDocument();
+    const stage = await screen.findByRole("link", { name: /^Estimate & work\s*2/ });
+    expect(stage).toHaveAttribute("href", "/app/jobs?stage=work");
+    expect(screen.getByRole("link", { name: /UPI to confirm/ })).toHaveAttribute("href", "/app/bills");
+    expect(screen.getByRole("link", { name: /Dues to collect.*₹590/ })).toHaveAttribute("href", "/app/udhaar");
   });
 });
 

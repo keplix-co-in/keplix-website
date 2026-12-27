@@ -1,0 +1,21 @@
+/** Hindi for the Daily hisab page, the Dashboard's to-do card and the stage filter of the Jobs board. */
+export const HI_HISAB: Record<string, string> = {
+  "Day before": "पिछला दिन", "Day after": "अगला दिन",
+  "Type the bank amount as a number, or leave it empty.": "बैंक की रकम अंकों में लिखें, या खाली छोड़ दें।",
+  "UPI in bank is {a} less": "बैंक में UPI {a} कम है", "UPI in bank is {a} more": "बैंक में UPI {a} ज़्यादा है",
+  "{a}. This day is closed.": "{a}। यह दिन बंद हो चुका है।", "{a}. Count the cash, then close the day.": "{a}। कैश गिनें, फिर दिन बंद करें।",
+  "Money that came in": "कितना पैसा आया", "Bills made: {a}": "बने बिल: {a}", "In the drawer": "दराज़ में", "In the bank": "बैंक में", "Card or bank": "कार्ड या बैंक",
+  "Still to come from these bills": "इन बिलों का बाकी पैसा", "Added to dues": "उधार में जुड़ा",
+  "Look at these first": "पहले इन्हें देखें", "UPI payments to confirm: {n}. They are not counted yet.": "कन्फ़र्म करने वाले UPI भुगतान: {n}। ये अभी गिने नहीं गए हैं।", "Open bills": "बिल खोलें",
+  "Expenses waiting for the owner’s OK: {n}": "मालिक की मंज़ूरी के इंतज़ार में ख़र्चे: {n}", "See them": "इन्हें देखें", "{a} was not closed.": "{a} बंद नहीं हुआ था।", "Open that day": "वह दिन खोलें",
+  "Cash in the drawer": "दराज़ का कैश", "Cash at the start of the day": "दिन की शुरुआत में कैश", "Cash that came in": "आया हुआ कैश", "See every cash entry": "कैश की हर एंट्री देखें",
+  "Day closed": "दिन बंद हो गया", "Count and close": "गिनें और बंद करें", "You counted": "आपने गिना", "Closed by {a}": "{a} ने बंद किया",
+  "Are you sure?": "क्या आप पक्का हैं?", "You counted {a}. After closing, this count cannot be changed.": "आपने {a} गिना। बंद करने के बाद यह गिनती बदली नहीं जा सकती।",
+  "Cash is short by {a}.": "कैश {a} कम है।", "Cash is over by {a}.": "कैश {a} ज़्यादा है।", "Yes, close the day": "हाँ, दिन बंद करें", "Go back": "वापस जाएँ",
+  "It matches. Well done.": "हिसाब मिल गया। बहुत बढ़िया।", "UPI in your bank app (₹), if you want to check": "आपके बैंक ऐप में UPI (₹), अगर जाँचना चाहें",
+  "KEPLIX has {a} by UPI.": "KEPLIX में UPI से {a} है।", "UPI differs from the bank by {a}. This is saved with the day.": "UPI और बैंक में {a} का फ़र्क है। यह दिन के हिसाब के साथ सेव होगा।",
+  "Put cash in or took cash out": "कैश डाला या निकाला", "Your own money, not a bill or an expense": "आपका अपना पैसा, बिल या ख़र्चा नहीं", "All days of the month, and cash sent to the bank": "महीने के सभी दिन, और बैंक भेजा गया कैश",
+  "Showing only: {a}": "सिर्फ़ यह दिख रहा है: {a}",
+  "Hello, your vehicle {a} is ready. You can come and collect it.": "नमस्ते, आपकी गाड़ी {a} तैयार है। आप आकर ले जा सकते हैं।",
+  "Dues to collect": "लेने वाला उधार", "Open Daily hisab": "रोज़ का हिसाब खोलें", "Waiting for you": "आपके इंतज़ार में",
+};

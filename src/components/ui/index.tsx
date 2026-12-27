@@ -216,14 +216,14 @@ export function NoAccess({ need, person, role, owner = "the owner", phone }: { n
         <span aria-hidden className="grid size-10 place-items-center rounded-[10px] bg-sunken"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
         <span className="text-[17px] font-[650]">{tr("This screen is not for your role")}</span>
         <span className="text-sm leading-normal text-ink-2">{phone}</span>
-        <LinkButton href="/app/today">{tr("Back to Today")}</LinkButton>
+        <LinkButton href="/app/today">{tr("Back to Dashboard")}</LinkButton>
       </div>
     )}
     <section className={`${phone ? "hidden md:flex " : "flex "}flex-col items-center gap-3.5 rounded-[20px] border border-line bg-card px-6 py-14 text-center`}>
       <span aria-hidden className="grid h-14 w-14 place-items-center rounded-2xl bg-sunken text-ink-2"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
       <h2 className="text-2xl font-bold tracking-[-0.02em]">{tr("This page is not part of your role")}</h2>
       <p className="max-w-[460px] text-[15px] leading-relaxed text-ink-2">{person && role ? <>{person} {tr("is set up as")} <strong>{role}</strong>. </> : null}{tr("Seeing this needs the “")}{need}{tr("” permission. Only the owner can change roles.")}</p>
-      <div className="mt-1.5 flex flex-wrap justify-center gap-2.5"><LinkButton href="/app/today">{tr("Back to Today")}</LinkButton><AskAccess owner={owner} need={need} /></div>
+      <div className="mt-1.5 flex flex-wrap justify-center gap-2.5"><LinkButton href="/app/today">{tr("Back to Dashboard")}</LinkButton><AskAccess owner={owner} need={need} /></div>
     </section>
     </>
   );

@@ -1,327 +1,213 @@
 "use client";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api, type TodayCard } from "@/lib/api";
+import { api, type TodayTrend } from "@/lib/api";
+import { formatPaise } from "@/lib/money";
+import { useT } from "@/lib/i18n";
+import { arcs, change, type Change } from "@/lib/dashboard";
+import { STAGES, STAGE_KEYS, stageCounts } from "@/lib/stages";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
-import { ALink, Chip, Page, Plate, Section, TILE_GRID, Tile, TitleBlock, carName, dayAge, jobNo } from "@/components/work";
-import { formatPaise } from "@/lib/money";
-import { useLang, useT } from "@/lib/i18n";
-import { STAGES, jobHref, stageOf } from "@/lib/stages";
+import { ArrowIcon, BarsIcon, BillIcon, BoxIcon, CarIcon, CashIcon, ClockIcon, HourglassIcon, MinusIcon, NextIcon, RupeeIcon, SpannerIcon, TickIcon, UpiIcon, WalletIcon } from "@/components/dashboard/art";
 
-/** Today (Today board, desktop) and Ph-Today (phone). One data call: GET /today/summary, each block already scoped to the role. */
+// The Dashboard: how the garage is doing, in numbers. Single cars live on the Jobs board; every number here opens its page.
+// Who sees what: jobs.view_all = the car cards; money.view = every rupee; a mechanic = own jobs only; an accountant = money and dues, no cars.
+// The server leaves out what a role may not see, so a missing field means "do not show", never zero.
 
-const ICON = {
-  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
-  qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2",
-  box: "M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10",
-  car: "M3 16v-4l2.2-5.2A2 2 0 0 1 7 5.5h10a2 2 0 0 1 1.8 1.3L21 12v4M3 16h18M6 16v3M18 16v3",
-  book: "M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3zM4 17a3 3 0 0 1 3-3h11",
+const NAVY = "text-[#0d1430]", SOFT = "text-[#4f5a75]";
+const CARD = "rounded-2xl border border-[#e4e9f4] bg-white shadow-[0_1px_3px_rgba(13,20,48,.05)]";
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d1430]";
+const TONE = {
+  blue: { box: "border-[#c9dcfb] from-[#f3f8ff] to-[#e6f0ff]", icon: "bg-[#d5e5ff] text-[#1f5fd6]", line: "bg-[#1f5fd6]", art: "text-[#1f5fd6]" },
+  orange: { box: "border-[#fbdcb8] from-[#fffaf3] to-[#ffefdb]", icon: "bg-[#ffe1bd] text-[#b85a00]", line: "bg-[#e07a10]", art: "text-[#e07a10]" },
+  green: { box: "border-[#bfe8cf] from-[#f3fdf7] to-[#e1f7ea]", icon: "bg-[#c9f0d8] text-[#0a7a47]", line: "bg-[#0a9b5f]", art: "text-[#0a9b5f]" },
+  purple: { box: "border-[#dccffb] from-[#faf7ff] to-[#efe8ff]", icon: "bg-[#e2d6ff] text-[#6a3bd1]", line: "bg-[#7c4be0]", art: "text-[#7c4be0]" },
+  red: { box: "", icon: "bg-[#ffdfdd] text-[#c22f25]", line: "", art: "" },
 } as const;
-const TONE = { amber: ["#fdf0c8", "#7a4b05"], blue: ["#dde8fd", "#1d3f99"], grey: ["#efece5", "#4a443b"], green: ["#d8f3e1", "#135c32"], red: ["#fde0dc", "#9b1c1c"] } as const;
-
-const PHONE_LABEL: Record<string, string> = { received: "Received", inspecting: "Received", estimate_sent: "Waiting", approved: "Approved", in_progress: "In work", qc: "In work", ready: "Ready", delivered: "Delivered" };
-const PHONE_TONE: Record<string, keyof typeof TONE> = { received: "grey", inspecting: "grey", estimate_sent: "amber", approved: "blue", in_progress: "blue", qc: "blue", ready: "green", delivered: "green" };
-
-const greeting = (d = new Date()) => { const h = d.getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
-const hoursSince = (iso?: string) => (iso ? Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000)) : 0);
+type Tone = keyof typeof TONE;
 type Tr = ReturnType<typeof useT>;
-const hText = (h: number, tr: Tr) => (h < 1 ? tr("just now") : h < 48 ? tr("{n} h", { n: h }) : tr("{n} days", { n: Math.floor(h / 24) }));
-// phone numbers the server masked contain x and are never offered as a call
-const callable = (p?: string | null) => (p && !/x/i.test(p) && p.replace(/\D/g, "").length >= 10 ? p.replace(/\D/g, "").slice(-10) : "");
-const ago = (days: number | null, tr: Tr) => (days === null ? "—" : days === 0 ? tr("Today") : days === 1 ? tr("1 day") : tr("{n} days", { n: days }));
-const wa = (phone: string | null | undefined, text: string) => {
-  const p = (phone ?? "").replace(/\D/g, "");
-  return p && !/x/i.test(phone ?? "") ? `https://wa.me/${p.length === 10 ? "91" + p : p}?text=${encodeURIComponent(text)}` : null;
-};
+
+export const greeting = (d = new Date()) => (d.getHours() < 12 ? "Good morning" : d.getHours() < 17 ? "Good afternoon" : "Good evening");
 const firstName = (n?: string | null) => (n ?? "").trim().split(/\s+/)[0] ?? "";
 
-type Need = { key: string; title: string; note?: string; cta: string; href: string; external?: boolean; icon: keyof typeof ICON; tone: keyof typeof TONE; phoneTitle?: string; phoneNote?: string; phoneCta?: string };
-type TileData = { label: string; phoneLabel: string; value: string | number; note?: string; phoneNote?: string; href: string; color?: string };
-
-function Icon({ d, size = 20 }: { d: string; size?: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
+function Dot({ tone, children, small }: { tone: Tone; children: ReactNode; small?: boolean }) {
+  return <span className={`grid flex-none place-items-center rounded-full ${small ? "size-10" : "size-11 md:size-[58px]"} ${TONE[tone].icon}`}>{children}</span>;
 }
 
-function BoardCard({ j, showAmt }: { j: TodayCard; showAmt: boolean }) {
-  const openBills = useCan()("bills.create");
-  const tr = useT();
-  const waited = j.status === "estimate_sent" ? hoursSince(j.estimateSentAt ?? j.createdAt) : 0;
+/** "+1 vs yesterday" / "+12% vs yesterday"; plain words when there is nothing to compare with. */
+function Versus({ c, count, tr }: { c: Change; count?: number; tr: Tr }) {
+  if (!c) return null;
+  const up = c.kind === "up" || c.kind === "first";
+  const text = count !== undefined
+    ? (count === 0 ? tr("Same as yesterday") : tr("{n} vs yesterday", { n: count > 0 ? `+${count}` : `−${-count}` }))
+    : c.kind === "up" || c.kind === "down" ? tr("{n} vs yesterday", { n: `${up ? "+" : "−"}${c.pct}%` })
+    : c.kind === "first" ? tr("Nothing by this time yesterday") : c.kind === "same" ? tr("Same as yesterday") : tr("Nothing yet today");
+  const moved = c.kind !== "same" && c.kind !== "none";
+  return <span className={`flex items-center gap-1 text-[13px] font-medium ${SOFT}`}>{moved && <ArrowIcon down={!up} className={`size-3.5 flex-none ${up ? "text-[#0a7a47]" : SOFT}`} />}{text}</span>;
+}
+
+function Stat({ tone, icon, art, label, value, note, href }: { tone: Tone; icon: ReactNode; art: ReactNode; label: string; value: string; note?: ReactNode; href: string }) {
   return (
-    <Link href={jobHref(j, openBills)} className="flex flex-col gap-2 rounded-xl border border-line bg-white p-3 text-ink no-underline">
-      <div className="flex flex-wrap items-center justify-between gap-1.5"><Plate plate={j.plate} size="sm" /><span className="whitespace-nowrap font-mono text-[11px] text-muted">{jobNo(j.number)}</span></div>
-      <span className="text-sm font-[650] leading-[1.3]">{carName(j)}</span>
-      <span className="text-[13px] leading-[1.35] text-ink-2">{j.complaint}</span>
-      <span><Chip status={j.status} /></span>
-      <div className="flex items-center justify-between gap-1.5 text-xs"><span className="text-ink-2">{j.assignedTo?.name ?? tr("Not given")}</span><span className="font-[650] tabular-nums">{showAmt && j.estimatePaise !== undefined ? (j.estimatePaise > 0 ? formatPaise(j.estimatePaise) : "—") : ""}</span></div>
-      {waited > 0 && <span className="text-xs font-semibold text-[#7a4b05]">{tr("Waiting {t}", { t: hText(waited, tr) })}</span>}
+    <Link href={href} className={`relative flex min-w-0 flex-col gap-2 overflow-hidden rounded-2xl border bg-gradient-to-br p-3.5 no-underline transition-shadow hover:shadow-md md:flex-row md:gap-4 md:p-5 ${TONE[tone].box} ${FOCUS}`}>
+      <span aria-hidden className={`pointer-events-none absolute -bottom-2 -right-1 opacity-[.13] ${TONE[tone].art}`}>{art}</span>
+      <Dot tone={tone}>{icon}</Dot>
+      <span className="relative flex min-w-0 flex-col gap-1">
+        <span className={`text-sm font-semibold leading-snug md:text-[15px] ${NAVY}`}>{label}</span>
+        <span className={`text-[26px] font-extrabold leading-tight tracking-tight tabular-nums md:text-[32px] ${NAVY}`}>{value}</span>
+        {note}
+      </span>
     </Link>
   );
 }
 
-export default function Today() {
+function Head({ icon, title, right }: { icon: ReactNode; title: string; right?: ReactNode }) {
+  return <div className="flex flex-wrap items-center justify-between gap-3"><h2 className={`m-0 flex items-center gap-2.5 text-lg font-bold md:text-xl ${NAVY}`}>{icon}{title}</h2>{right}</div>;
+}
+
+type Money = { collectedPaise: number; upiPaise: number; cashPaise: number; otherPaise: number; expensesPaise?: number };
+const RING = { upi: "#0a8f57", cash: "#8fdcb2", other: "#c4cbdb" };
+
+function Ring({ m, tr }: { m: Money; tr: Tr }) {
+  const parts = arcs([{ key: "upi", value: m.upiPaise }, { key: "cash", value: m.cashPaise }, { key: "other", value: m.otherPaise }]);
+  const R = 58, C = 2 * Math.PI * R, gap = parts.length > 1 ? 3 : 0;
+  const total = formatPaise(m.collectedPaise);
+  return (
+    <div className="relative mx-auto w-[200px] flex-none md:w-[220px]">
+      <svg viewBox="0 0 150 150" role="img" aria-label={`${tr("Total")} ${total}. ${tr("UPI received")} ${formatPaise(m.upiPaise)}, ${tr("Cash received")} ${formatPaise(m.cashPaise)}`} className="block w-full -rotate-90">
+        <circle cx="75" cy="75" r={R} fill="none" stroke="#edf1f8" strokeWidth="20" />
+        {parts.map((a) => <circle key={a.key} cx="75" cy="75" r={R} fill="none" stroke={RING[a.key as keyof typeof RING]} strokeWidth="20" strokeDasharray={`${Math.max(a.len * C - gap, 1)} ${C}`} strokeDashoffset={-a.from * C} />)}
+      </svg>
+      <span aria-hidden className="absolute inset-0 flex flex-col items-center justify-center"><b className={`tabular-nums ${total.length > 9 ? "text-lg" : "text-2xl"} ${NAVY}`}>{total}</b><span className={`text-sm ${SOFT}`}>{tr("Total")}</span></span>
+    </div>
+  );
+}
+
+function Row({ tone, icon, label, paise, dot }: { tone: Tone; icon: ReactNode; label: string; paise: number; dot?: string }) {
+  return (
+    <div className="flex items-center gap-3.5 border-b border-[#e9edf6] py-3 last:border-b-0">
+      <Dot tone={tone} small>{icon}</Dot>
+      <dt className={`flex min-w-0 flex-1 items-center gap-2 text-[15px] font-medium ${NAVY}`}>{label}{dot && <i aria-hidden className="size-2.5 flex-none rounded-full" style={{ background: dot }} />}</dt>
+      <dd className={`m-0 text-base font-bold tabular-nums ${NAVY}`}>{formatPaise(paise)}</dd>
+    </div>
+  );
+}
+
+/** One thing to do, with the page where it is done. */
+function Todo({ href, text, value }: { href: string; text: string; value: string }) {
+  return <Link href={href} className={`flex min-h-14 items-center justify-between gap-3 border-b border-[#e9edf6] py-2 no-underline last:border-b-0 hover:underline ${NAVY} ${FOCUS}`}><span className="min-w-0 text-[15px] font-medium">{text}</span><span className="flex flex-none items-center gap-2 text-base font-bold tabular-nums">{value}<ArrowIcon className="size-4 rotate-90" /></span></Link>;
+}
+
+export default function Dashboard() {
   const tr = useT();
-  // "1 bill" / "2 bills": both wordings are looked up whole, so Hindi reads properly
-  const plural = (n: number, w: string) => tr(`{n} ${w}${n === 1 ? "" : "s"}`, { n });
   const { data: me } = useMe();
-  const lang = useLang();
   const can = useCan();
-  const canBill = can("bills.create");
-  const q = useQuery({ queryKey: ["today", "summary"], queryFn: api.todaySummary, refetchInterval: 60_000 });
-  const d = q.data;
   const counter = can("jobs.view_all");
   const isMech = !counter && can("jobs.view_own");
-  const money = d?.money;
-  const jobs = (d?.jobs ?? []).filter((j) => j.status !== "cancelled");
-  const open = jobs.filter((j) => j.status !== "delivered");
-  const by = (s: string[]) => open.filter((j) => s.includes(j.status));
-  const waiting = by(["estimate_sent"]);
-  const ready = by(["ready"]);
-  const inWork = by(["approved", "in_progress", "qc"]);
-  const received = by(["received", "inspecting"]);
-  const pays = d?.payments ?? [];
-  const ud = d?.udhaar;
-  const first = firstName(me?.user.name);
-  const dateText = new Date().toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { weekday: "long", day: "numeric", month: "long" });
-  const garage = me?.garage.name ?? "our garage";
+  const seesMoney = can("money.view") && !isMech;
+  const { data: d, error, isLoading } = useQuery({ queryKey: ["today", "summary"], queryFn: api.todaySummary, refetchInterval: 60_000 });
+  // The comparison is extra: when it cannot be loaded the page still shows today's numbers, without "vs yesterday".
+  const wantsTrend = counter || seesMoney;
+  const day = useQuery({ queryKey: ["today", "trend", "day"], queryFn: () => api.todayTrend("day"), enabled: wantsTrend, retry: false, refetchInterval: 120_000 });
 
-  const subtitle = isMech ? `${dateText} · ${tr("{jobs} given to you", { jobs: plural(open.length, "job") })}`
-    : counter ? `${dateText} · ${tr("{cars} in the garage", { cars: plural(open.length, "car") })}${ready.length ? `, ${tr("{n} ready to go", { n: ready.length })}` : ""}`
-      : `${dateText}${pays.length ? ` · ${tr("{payments} to check", { payments: plural(pays.length, "UPI payment") })}` : ""}`;
+  if (isLoading) return <Loading />;
+  if (!d) return <ErrorNote error={error} />;
 
-  // ---- tiles (Today board: tileSets per role)
-  const tiles: TileData[] = [];
-  const names = (l: TodayCard[]) => l.slice(0, 3).map((j) => j.model ?? carName(j)).join(", ");
-  if (counter) {
-    tiles.push({ label: "Cars in the garage", phoneLabel: "Cars in garage", value: open.length, note: tr("{a} waiting, {b} in work", { a: received.length + waiting.length, b: inWork.length }), href: "/app/jobs", color: "#17140f" });
-    tiles.push({ label: "Waiting for approval", phoneLabel: "Waiting for OK", value: waiting.length, note: waiting[0] ? `${carName(waiting[0])} · ${hText(hoursSince(waiting[0].estimateSentAt ?? waiting[0].createdAt), tr)}` : tr("Nothing waiting"), href: "/app/jobs?status=estimate_sent", color: "#7a4b05" });
-    tiles.push({ label: "Ready for pickup", phoneLabel: "Ready for pickup", value: ready.length, note: names(ready) || tr("No car is ready"), href: "/app/jobs?status=ready", color: "#135c32" });
-  } else if (isMech) {
-    const asks = d?.partAsks ?? [];
-    tiles.push({ label: "My jobs today", phoneLabel: "My jobs today", value: open.length, note: open.slice(0, 2).map((j) => j.model ?? carName(j)).join(", ") || tr("Nothing given yet"), phoneNote: open.slice(0, 2).map((j) => j.model ?? carName(j)).join(", "), href: "/app/jobs", color: "#17140f" });
-    tiles.push({ label: "Parts I asked for", phoneLabel: "Parts I asked for", value: asks.length, note: asks[0] ? tr("{part} · waiting", { part: asks[0].part }) : tr("No part waiting"), phoneNote: asks[0]?.part, href: "/app/jobs", color: "#7a4b05" });
-    if (d?.doneThisWeek !== undefined) tiles.push({ label: "Done this week", phoneLabel: "Done this week", value: d.doneThisWeek, note: tr("Jobs marked done"), href: "/app/jobs", color: "#135c32" });
-  }
-  if (money && !isMech) tiles.push({ label: "Collected today", phoneLabel: "Collected today", value: formatPaise(money.collectedPaise), note: tr("UPI {u} · cash {c}", { u: formatPaise(money.upiPaise), c: formatPaise(money.cashPaise) }), phoneNote: counter ? tr("UPI {u} · cash {c}", { u: formatPaise(money.upiPaise), c: formatPaise(money.cashPaise) }) : tr("UPI + cash"), href: "/app/cash", color: "#15803d" });
-  if (!counter && !isMech) {
-    if (d?.payments) tiles.push({ label: "UPI to confirm", phoneLabel: "UTR to check", value: pays.length, note: tr("Customers typed a UTR"), phoneNote: tr("Customers typed it"), href: "/app/bills", color: "#7a4b05" });
-    if (ud) tiles.push({ label: "Dues outstanding", phoneLabel: "Dues", value: formatPaise(ud.totalPaise), note: plural(ud.customerCount, "customer"), href: "/app/udhaar", color: "#b42318" });
-    if (d?.bills) tiles.push({ label: "Bills today", phoneLabel: "Bills today", value: d.bills.todayCount, note: d.bills.todayTotalPaise !== undefined ? tr("{amount} billed", { amount: formatPaise(d.bills.todayTotalPaise) }) : undefined, href: "/app/bills", color: "#17140f" });
-  }
+  const trend: TodayTrend | undefined = day.data;
+  const open = (d.jobs ?? []).filter((j) => j.status !== "cancelled" && j.status !== "delivered");
+  const waiting = open.filter((j) => j.status === "estimate_sent").length;
+  const ready = open.filter((j) => j.status === "ready").length;
+  const stages = stageCounts(open);
+  const money = seesMoney ? d.money : undefined;
+  const collected = change(money?.collectedPaise, trend?.money?.previousPaise);
+  const start = trend?.startOfDay;
+  const diff = (now: number, before: number | undefined) => before === undefined ? undefined : <Versus tr={tr} c={change(now, before)} count={now - before} />;
 
-  // ---- needs you now
-  const needs: Need[] = [];
-  if (counter) {
-    for (const j of waiting.slice(0, 2)) {
-      const h = hoursSince(j.estimateSentAt ?? j.createdAt);
-      // the same link the customer answers on (only there when the estimate was sent and the server lets this role see it)
-      const total = j.estimateTotalPaise ? ` of ${formatPaise(j.estimateTotalPaise)}` : "";
-      const ask = j.estimateToken ? `See it and approve here: ${window.location.origin}/e/${j.estimateToken}` : "Please reply to approve.";
-      const link = wa(j.customerPhone, `Namaste ${j.customerName ?? ""}, your estimate${total} for ${carName(j)} is ready at ${garage}. ${ask}`);
-      needs.push({ key: `w${j.id}`, title: tr("{name} has not answered the estimate: {job}", { name: j.customerName ?? tr("The customer"), job: j.complaint.slice(0, 40) }), note: `${carName(j)}${j.estimatePaise !== undefined ? ` · ${formatPaise(j.estimatePaise)}` : ""} · ${tr("sent {t} ago", { t: hText(h, tr) })}`, cta: "Send reminder", href: link ?? `/app/jobs/${j.id}`, external: !!link, icon: "clock", tone: "amber", phoneTitle: tr("{name} has not replied", { name: firstName(j.customerName) || tr("Customer") }), phoneNote: `${carName(j)} · ${tr("sent {t} ago", { t: hText(h, tr) })}`, phoneCta: "Remind" });
-    }
-  }
-  if (counter && pays.length) {
-    needs.push({ key: "pays", title: tr("{payments} to check", { payments: plural(pays.length, "UPI payment") }), note: pays.slice(0, 3).map((p) => `${p.customerName} ${formatPaise(p.amountPaise)}`).join(" · "), cta: "Check UTRs", href: "/app/bills", icon: "qr", tone: "blue", phoneNote: pays.slice(0, 2).map((p) => p.customerName).join(", "), phoneCta: "Check" });
-  }
-  if (counter) {
-    // only someone who may price a part can approve it
-    for (const a of (can("jobs.prices") ? d?.partAsks ?? [] : []).slice(0, 2)) {
-      needs.push({ key: `a${a.jobId}${a.part}`, title: tr("{name} asked for {part}", { name: a.by ? firstName(a.by) : tr("A mechanic"), part: a.part }), note: `${tr("For {a}", { a: jobNo(a.number) })} ${a.car}${a.amountPaise !== undefined ? ` · ${formatPaise(a.amountPaise)}` : ""}`, cta: "Approve part", href: `/app/jobs/${a.jobId}`, icon: "box", tone: "grey", phoneTitle: tr("{name} asked for {part}", { name: a.by ? firstName(a.by) : tr("A mechanic"), part: a.part }), phoneNote: `${jobNo(a.number)} ${a.car.split(" ").slice(-1)[0]}`, phoneCta: "Approve" });
-    }
-    // one row per car, so each WhatsApp message goes to that car's customer
-    for (const j of ready.slice(0, 5)) {
-      const link = wa(j.customerPhone, `Namaste ${j.customerName ?? ""}, your ${carName(j)} is ready at ${garage}. Please collect it when you can.`);
-      needs.push({ key: `r${j.id}`, title: tr("Ready: {cars}", { cars: `${carName(j)} · ${j.customerName ?? jobNo(j.number)}` }), note: tr("Tell the customer the car is ready"), cta: link ? "Send WhatsApp" : "Open", href: link ?? `/app/jobs/${j.id}`, external: !!link, icon: "car", tone: "green", phoneNote: j.customerName ?? jobNo(j.number), phoneCta: link ? "Send" : "Open" });
-    }
-  }
-  if (!counter && !isMech) {
-    for (const p of pays.slice(0, 3)) {
-      needs.push({ key: `p${p.id}`, title: tr("{name} says they paid {amount} by UPI", { name: p.customerName, amount: formatPaise(p.amountPaise) }), note: `UTR ${p.utr ?? "—"} · ${p.car ?? tr("Bill #{a}", { a: p.billNumber ?? "" })} · ${new Date(p.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata", hour12: false })}`, cta: "Check UTR", href: "/app/bills", icon: "qr", tone: "amber", phoneTitle: tr("{name} says they paid {amount} by UPI", { name: p.customerName, amount: formatPaise(p.amountPaise) }), phoneNote: `UTR ${p.utr ?? "—"}`, phoneCta: "Check" });
-    }
-    const old = ud?.rows.slice().sort((a, b) => a.oldestIssuedAt.localeCompare(b.oldestIssuedAt))[0];
-    if (old) needs.push({ key: "old", title: tr("{name} has owed {amount} for {time}", { name: old.customer.name, amount: formatPaise(old.balancePaise), time: ago(dayAge(old.oldestIssuedAt), tr) }), note: old.lastReminderAt ? tr("Last reminder: {time}", { time: ago(dayAge(old.lastReminderAt), tr) }) : tr("No reminder sent yet"), cta: "Open ledger", href: `/app/customers/${old.customer.id}`, icon: "book", tone: "red", phoneCta: "Open" });
-  }
+  const today: Money | undefined = money && { ...money, otherPaise: Math.max(0, money.collectedPaise - money.upiPaise - money.cashPaise) };
+  const cashLink = can(["cash.close", "money.view"]);
+  // Money work that is waiting. An accountant already has these as cards.
+  const todo: ReactNode[] = [];
+  if (counter && d.payments?.length) todo.push(<Todo key="upi" href="/app/bills" text={tr("UPI to confirm")} value={String(d.payments.length)} />);
+  if (counter && d.udhaar && d.udhaar.totalPaise > 0) todo.push(<Todo key="dues" href="/app/udhaar" text={tr("Dues to collect")} value={formatPaise(d.udhaar.totalPaise)} />);
+  if (counter && d.partAsks?.length) todo.push(<Todo key="parts" href={d.partAsks.length === 1 ? `/app/jobs/${d.partAsks[0].jobId}` : "/app/jobs?stage=work"} text={tr("Parts asked for")} value={String(d.partAsks.length)} />);
+  const name = firstName(me?.user?.name);
+  const big = "size-6 md:size-7", art = "size-24";
 
-  const showMoneyBlock = !!money && !isMech;
-  const moneyRows: { k: string; v: string; color: string; w: number }[] = [];
-  if (money) {
-    moneyRows.push({ k: "UPI received", v: formatPaise(money.upiPaise), color: "#15803d", w: 400 });
-    moneyRows.push({ k: "Cash received", v: formatPaise(money.cashPaise), color: "#17140f", w: 400 });
-    if (money.expensesPaise !== undefined) moneyRows.push({ k: "Expenses paid", v: `− ${formatPaise(money.expensesPaise)}`, color: "#b42318", w: 400 });
-    if (money.drawerPaise !== undefined) moneyRows.push({ k: "Cash in drawer", v: formatPaise(money.drawerPaise), color: "#17140f", w: 650 });
-  }
-  const showAmt = can("jobs.prices");
-
-  const udhaarCard = ud && ud.rows.length > 0 && (
-    <Section id="udhaar-h" title={<>{tr("Dues")} · <span className="tabular-nums text-bad">{formatPaise(ud.totalPaise)}</span></>} aside={<Link href="/app/udhaar">{tr("See all dues")}</Link>} className="gap-1">
-      {!!ud.pendingPaise && <p className="m-0 text-[13px] text-muted">{tr("{amount} waiting for check", { amount: formatPaise(ud.pendingPaise) })}</p>}
-      <div role="table" aria-label={tr("Dues")} className="flex flex-col">
-        <div role="row" className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_120px] gap-3 px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2"><span role="columnheader">{tr("Customer")}</span><span role="columnheader">{tr("Since")}</span><span role="columnheader" className="text-right">{tr("Amount")}</span><span role="columnheader">{tr("Action")}</span></div>
-        {ud.rows.map((u) => {
-          const age = dayAge(u.oldestIssuedAt);
-          const link = wa(u.customer.phone, `Namaste ${u.customer.name}, a gentle reminder: ${formatPaise(u.balancePaise)} is pending at ${garage}. Thank you.`);
-          const cls = "inline-flex min-h-10 items-center justify-center rounded-[10px] border border-line-strong bg-white px-3.5 text-sm font-semibold text-ink no-underline hover:bg-paper";
-          return (
-            <div role="row" key={u.customer.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_120px] items-center gap-3 border-t border-[#f0ece4] px-1 py-2.5 text-[15px]">
-              <span role="cell" className="flex min-w-0 flex-col"><Link href={`/app/customers/${u.customer.id}`} className="kx-name truncate font-semibold no-underline">{u.customer.name}</Link><span className="truncate text-[13px] text-muted">{[u.note, u.billCount > 1 ? plural(u.billCount, "bill") : ""].filter(Boolean).join(" · ") || plural(u.billCount, "bill")}</span></span>
-              <span role="cell" className={(age ?? 0) > 30 ? "font-[650] text-bad" : "text-ink-2"}>{ago(age, tr)}</span>
-              <span role="cell" className="text-right font-[650] tabular-nums">{formatPaise(u.balancePaise)}</span>
-              <span role="cell" className="text-right">{link ? <a href={link} target="_blank" rel="noreferrer" className={cls}>{tr("Remind")}</a> : <Link href={`/app/customers/${u.customer.id}`} className={cls}>{tr("Remind")}</Link>}</span>
-            </div>
-          );
-        })}
-      </div>
-    </Section>
+  const cards: ReactNode[] = [];
+  if (counter) cards.push(
+    <Stat key="in" tone="blue" icon={<CarIcon className={big} />} art={<CarIcon className={art} />} label={tr("Cars in garage")} value={String(open.length)} href="/app/jobs" note={diff(open.length, start?.open)} />,
+    <Stat key="wait" tone="orange" icon={<HourglassIcon className={big} />} art={<ClockIcon className={art} />} label={tr("Waiting for approval")} value={String(waiting)} href="/app/jobs?status=estimate_sent" note={diff(waiting, start?.waiting)} />,
+    <Stat key="ready" tone="green" icon={<TickIcon className={big} />} art={<CarIcon className={art} />} label={tr("Ready for pickup")} value={String(ready)} href="/app/jobs?status=ready" note={diff(ready, start?.ready)} />,
   );
+  if (isMech) cards.push(
+    <Stat key="mine" tone="blue" icon={<CarIcon className={big} />} art={<CarIcon className={art} />} label={tr("My jobs today")} value={String(open.length)} href="/app/jobs" />,
+    <Stat key="parts" tone="orange" icon={<BoxIcon className={big} />} art={<BoxIcon className={art} />} label={tr("Parts I asked for")} value={String(d.partAsks?.length ?? 0)} href="/app/jobs" />,
+    <Stat key="done" tone="green" icon={<TickIcon className={big} />} art={<BarsIcon className={art} />} label={tr("Done this week")} value={String(d.doneThisWeek ?? 0)} href="/app/jobs" />,
+  );
+  if (money) cards.push(<Stat key="money" tone="purple" icon={<RupeeIcon className={big} />} art={<BarsIcon className={art} />} label={tr("Collected today")} value={formatPaise(money.collectedPaise)} href="/app/cash" note={<Versus tr={tr} c={collected} />} />);
+  // No cars for this role (an accountant): the money work of the day takes their place.
+  if (!counter && !isMech) {
+    if (d.payments) cards.push(<Stat key="upi" tone="orange" icon={<HourglassIcon className={big} />} art={<UpiIcon className={art} />} label={tr("UPI to confirm")} value={String(d.payments.length)} href="/app/bills" />);
+    if (d.udhaar) cards.push(<Stat key="dues" tone="blue" icon={<WalletIcon className={big} />} art={<WalletIcon className={art} />} label={tr("Dues outstanding")} value={formatPaise(d.udhaar.totalPaise)} href="/app/udhaar" />);
+    if (d.bills) cards.push(<Stat key="bills" tone="green" icon={<BillIcon className={big} />} art={<BillIcon className={art} />} label={tr("Bills today")} value={String(d.bills.todayCount)} href="/app/bills" />);
+  }
 
-  const loading = q.isLoading && <Loading />;
+  const STAGE_LOOK: { tone: Tone; icon: ReactNode }[] = [
+    { tone: "green", icon: <TickIcon className="size-6" /> }, { tone: "blue", icon: <SpannerIcon className="size-6" /> },
+    { tone: "purple", icon: <RupeeIcon className="size-6" /> }, { tone: "orange", icon: <CarIcon className="size-6" /> },
+  ];
 
   return (
-    <>
-      {/* ---------------------------------------------------------------- desktop / tablet */}
-      <div className="hidden md:block">
-        <Page>
-          <TitleBlock title={`${tr(greeting())}${first ? `, ${first}` : ""}`} subtitle={subtitle}>
-            {money && !isMech && <ALink href="/app/cash"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>{tr("Close today’s hisab")}</ALink>}
-          </TitleBlock>
-          {loading}
-          <ErrorNote error={q.error} />
-          {tiles.length > 0 && <div className={TILE_GRID}>{tiles.map((t) => <Tile key={t.label} label={tr(t.label)} value={t.value} note={t.note} href={t.href} color={t.color} />)}</div>}
+    <div className="flex flex-col gap-4 md:gap-5">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className={`m-0 text-[26px] font-extrabold leading-tight tracking-tight md:text-[32px] ${NAVY}`}>{tr(greeting())}{name ? `, ${name}` : ""} <span aria-hidden>👋</span></h1>
+          <p className={`m-0 mt-1 text-[15px] md:text-base ${SOFT}`}>{isMech ? tr("Here's your work for today") : tr("Here's what's happening at your garage today")}</p>
+        </div>
+        {can("jobs.create") && <Link href="/app/jobs/new" className={`inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-[#0d1430] px-6 text-base font-semibold text-white no-underline hover:bg-[#1b2550] sm:w-auto ${FOCUS}`}><CarIcon className="size-5" />{tr("Check-in vehicle")}</Link>}
+      </header>
+      <ErrorNote error={error} />
 
-          {isMech && d?.jobs && (
-            <section aria-labelledby="mine-h" className="flex flex-col gap-3.5">
-              <h2 id="mine-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("My jobs today")}</h2>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(380px,100%),1fr))] gap-3.5">
-                {open.map((j) => (
-                  <article key={j.id} className="flex flex-col gap-3.5 rounded-2xl border border-line bg-white p-[18px]">
-                    <div className="flex flex-wrap items-center justify-between gap-2.5"><Plate plate={j.plate} /><Chip status={j.status} /></div>
-                    <div className="flex flex-col gap-1"><span className="font-heading text-xl font-bold">{carName(j)} · {jobNo(j.number)}</span><span className="text-[15px] text-ink-2">{j.complaint}</span></div>
-                    {j.tasks.length > 0 && <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">{j.tasks.map((t) => <li key={t} className="flex items-center gap-2"><span aria-hidden className="size-[18px] flex-none rounded-[5px] border-[1.5px] border-muted" />{t}</li>)}</ul>}
-                    <div className="flex flex-wrap gap-2">
-                      <ALink kind="primary" href={jobHref(j, canBill)}>{["approved", "received"].includes(j.status) ? tr("Start work") : tr("Open job")}</ALink>
-                      <ALink href={`/app/jobs/${j.id}`}><Icon d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" size={18} />{tr("Photos")}</ALink>
-                      <ALink href={`/app/jobs/${j.id}`}>{tr("Ask for a part")}</ALink>
-                      {callable(j.customerPhone) && <a href={`tel:+91${callable(j.customerPhone)}`} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">{tr("Call customer")}</a>}
-                    </div>
-                  </article>
-                ))}
-              </div>
-              {q.data && open.length === 0 && <p className="m-0 text-sm text-muted">{tr("No jobs are given to you right now.")}</p>}
-              <p className="m-0 text-[13px] text-muted">{tr("You see only the jobs given to you.")}</p>
-            </section>
-          )}
+      {cards.length > 0 && <section aria-label={tr("Dashboard")} className={`grid grid-cols-2 gap-3 md:gap-4 ${cards.length >= 4 ? "xl:grid-cols-4" : "lg:grid-cols-3"}`}>{cards}</section>}
 
-          {(!isMech && needs.length > 0) || showMoneyBlock ? (
-            <div className="flex flex-wrap items-start gap-5">
-              {!isMech && needs.length > 0 && (
-                <Section id="needs-h" title={tr("Needs you now")} aside={<span className="font-normal text-muted">{tr("{n} things", { n: needs.length })}</span>} className="flex-[999_1_460px]">
-                  {needs.map((n) => {
-                    const [bg, fg] = TONE[n.tone];
-                    const btn = "inline-flex min-h-10 items-center rounded-[10px] border border-line-strong bg-white px-3.5 text-sm font-semibold text-ink no-underline hover:bg-paper";
-                    return (
-                      <div key={n.key} className="flex flex-wrap items-center gap-3.5 rounded-xl border border-[#efece5] bg-paper p-3">
-                        <span aria-hidden className="grid size-10 flex-none place-items-center rounded-[10px]" style={{ background: bg, color: fg }}><Icon d={ICON[n.icon]} /></span>
-                        <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-0.5"><span className="text-[15px] font-semibold">{n.title}</span>{n.note && <span className="text-[13px] text-muted">{n.note}</span>}</div>
-                        {n.external ? <a href={n.href} target="_blank" rel="noreferrer" className={btn}>{tr(n.cta)}</a> : <Link href={n.href} className={btn}>{tr(n.cta)}</Link>}
-                      </div>
-                    );
-                  })}
-                </Section>
-              )}
-              {showMoneyBlock && (
-                <Section id="money-h" title={tr("Money today")} aside={<Link href="/app/cash">{tr("Daily hisab")}</Link>} className="flex-[1_1_320px] gap-2.5">
-                  {moneyRows.map((m) => <div key={m.k} className="flex justify-between gap-3 border-b border-[#f0ece4] py-2 text-[15px]" style={{ fontWeight: m.w }}><span>{tr(m.k)}</span><span className="tabular-nums" style={{ color: m.color }}>{m.v}</span></div>)}
-                  <span className="text-[13px] text-muted">{d?.upiId ? `${tr("UPI goes straight to {id}.", { id: d.upiId })} ` : ""}{tr("KEPLIX takes ₹0.")}</span>
-                </Section>
-              )}
-            </div>
-          ) : null}
-
-          {counter && d?.jobs && (
-            <section aria-labelledby="board-h" className="flex flex-col gap-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="board-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Cars in the garage")}</h2><Link href="/app/jobs" className="text-sm font-semibold">{tr("Open jobs board")}</Link></div>
-              <div className="overflow-x-auto pb-1">
-                <div className="grid min-w-[860px] grid-cols-4 gap-3">
-                  {STAGES.map((stage) => {
-                    // a delivered car has left the garage: the board shows the same cars the tiles count
-                    const cards = open.filter((j) => stageOf(j) === stage);
-                    return (
-                      <div key={stage} className="flex flex-col gap-2.5 rounded-2xl bg-[#f2efe8] p-3">
-                        <div className="flex items-center justify-between px-1 py-0.5"><span className="text-[13px] font-[650]">{tr(stage)}</span><span className="rounded-full bg-white px-2 py-px text-xs font-[650] text-ink-2">{cards.length}</span></div>
-                        {cards.map((j) => <BoardCard key={j.id} j={j} showAmt={showAmt} />)}
-                      </div>
-                    );
-                  })}
-                </div>
+      {(today || todo.length > 0) && (
+        <div className={`grid gap-4 md:gap-5 ${today && todo.length > 0 ? "xl:grid-cols-[minmax(0,2fr)_minmax(0,1.15fr)]" : ""}`}>
+          {today && (
+            <section className={`${CARD} p-4 md:p-6`}>
+              <Head icon={<BarsIcon className="size-5" />} title={tr("Money today")} right={cashLink && <Link href="/app/cash" className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold no-underline hover:underline ${NAVY} ${FOCUS}`}>{tr("Open Daily hisab")}<ArrowIcon className="size-4 rotate-90" /></Link>} />
+              <div className="mt-4 flex flex-col gap-4 md:flex-row md:items-center md:gap-7">
+                <Ring m={today} tr={tr} />
+                <dl className="m-0 min-w-0 flex-1 md:border-l md:border-[#e4e9f4] md:pl-7">
+                  <Row tone="green" icon={<UpiIcon className="size-5" />} label={tr("UPI received")} paise={today.upiPaise} dot={RING.upi} />
+                  <Row tone="blue" icon={<CashIcon className="size-5" />} label={tr("Cash received")} paise={today.cashPaise} dot={RING.cash} />
+                  {today.otherPaise > 0 && <Row tone="orange" icon={<BillIcon className="size-5" />} label={tr("Other")} paise={today.otherPaise} dot={RING.other} />}
+                  {today.expensesPaise !== undefined && <Row tone="red" icon={<MinusIcon className="size-5" />} label={tr("Expenses paid")} paise={today.expensesPaise} />}
+                  {money?.drawerPaise !== undefined && <Row tone="purple" icon={<WalletIcon className="size-5" />} label={tr("Cash in drawer")} paise={money.drawerPaise} />}
+                </dl>
               </div>
             </section>
           )}
+          {todo.length > 0 && <section className={`${CARD} p-4 md:p-6`}><Head icon={<ClockIcon className="size-5" />} title={tr("Waiting for you")} /><div className="mt-2 flex flex-col">{todo}</div></section>}
+        </div>
+      )}
 
-          {udhaarCard}
-        </Page>
-      </div>
-
-      {/* ---------------------------------------------------------------- phone (Ph-Today) */}
-      <div className="flex flex-col gap-4 md:hidden">
-        <div className="flex flex-col gap-1"><span className="text-[13px] text-muted">{dateText}</span><h1 className="m-0 font-heading text-[26px] font-bold tracking-[-0.025em]">{tr(greeting())}{first ? `, ${first}` : ""}</h1></div>
-        {loading}
-        <ErrorNote error={q.error} />
-        {tiles.length > 0 && (
-          <div className="grid grid-cols-2 gap-2.5">
-            {tiles.slice(0, isMech ? 2 : 4).map((t) => (
-              <Link key={t.label} href={t.href} className="box-border flex min-h-[92px] flex-col gap-1 rounded-2xl border border-line bg-white px-3.5 py-3 text-ink no-underline">
-                <span className="text-[13px] font-semibold text-ink-2">{tr(t.phoneLabel)}</span>
-                <span className={`font-heading ${String(t.value).length > 8 ? "text-[20px] leading-[39px]" : "text-[26px]"} font-bold tabular-nums`} style={{ color: t.color }}>{t.value}</span>
-                <span className="text-xs text-ink-2">{t.phoneNote ?? t.note}</span>
-              </Link>
-            ))}
-          </div>
-        )}
-        {isMech && (
-          <section className="flex flex-col gap-2.5">
-            <h2 className="m-0 font-sans text-base font-[650] tracking-normal">{tr("My jobs")}</h2>
-            {open.map((j) => (
-              <article key={j.id} className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-3.5">
-                <div className="flex items-center justify-between"><Plate plate={j.plate} /><Chip status={j.status} /></div>
-                <span className="text-[15px] font-[650]">{carName(j)} · {jobNo(j.number)}</span>
-                <span className="text-sm text-ink-2">{j.complaint}</span>
-                <Link href={jobHref(j, canBill)} className="flex min-h-12 items-center justify-center rounded-xl bg-accent text-[15px] font-semibold text-white no-underline">{["approved", "received"].includes(j.status) ? tr("Start work") : tr("Open job")}</Link>
-                {callable(j.customerPhone) && <a href={`tel:+91${callable(j.customerPhone)}`} className="flex min-h-12 items-center justify-center rounded-xl border border-line-strong bg-white text-[15px] font-semibold text-ink no-underline">{tr("Call customer")}</a>}
-              </article>
-            ))}
-          </section>
-        )}
-        {!isMech && needs.length > 0 && (
-          <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-3.5">
-            <h2 className="m-0 font-sans text-base font-[650] tracking-normal">{tr(!counter ? "UTRs to check" : "Needs you now")}</h2>
-            {needs.map((n) => {
-              const inner = (
-                <>
-                  <span className="flex min-w-0 flex-col gap-0.5"><span className="text-sm font-semibold">{n.phoneTitle ?? n.title}</span><span className="text-xs text-ink-2">{n.phoneNote ?? n.note}</span></span>
-                  <span className="flex-none text-[13px] font-semibold text-accent">{tr(n.phoneCta ?? n.cta)}</span>
-                </>
-              );
-              const cls = "flex min-h-[52px] items-center justify-between gap-2.5 border-t border-[#f0ece4] py-1.5 text-ink no-underline";
-              return n.external ? <a key={n.key} href={n.href} target="_blank" rel="noreferrer" className={cls}>{inner}</a> : <Link key={n.key} href={n.href} className={cls}>{inner}</Link>;
-            })}
-          </section>
-        )}
-        {counter && open.length > 0 && (
-          <section className="flex flex-col rounded-2xl border border-line bg-white pb-1 pt-3.5">
-            <div className="flex items-center justify-between px-3.5 pb-2.5"><h2 className="m-0 font-sans text-base font-[650] tracking-normal">{tr("Cars in the garage")}</h2><Link href="/app/jobs" className="inline-flex min-h-8 items-center text-[13px] font-semibold">{tr("See all")}</Link></div>
-            {open.slice(0, 6).map((j) => {
-              const [bg, fg] = TONE[PHONE_TONE[j.status] ?? "grey"];
-              return (
-                <Link key={j.id} href={jobHref(j, canBill)} className="flex min-h-14 items-center justify-between gap-2.5 border-t border-[#f0ece4] px-3 py-2 text-ink no-underline">
-                  <span className="flex min-w-0 flex-col gap-1"><Plate plate={j.plate} size="sm" /><span className="truncate text-[13px] text-ink-2">{j.model ?? carName(j)} · {j.complaint}</span></span>
-                  <span className="whitespace-nowrap rounded-full px-2.5 py-[3px] text-xs font-[650]" style={{ background: bg, color: fg }}>{tr(PHONE_LABEL[j.status] ?? j.status)}</span>
+      {/* Owner 2026-12-27: the cars block is the last thing on the page, below the money. */}
+      {(counter || isMech) && (
+        <section className={`${CARD} p-4 md:p-6`}>
+          <Head icon={<CarIcon className="size-6" />} title={isMech ? tr("My cars") : tr("Cars in the garage")} right={<Link href="/app/jobs" className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold no-underline hover:underline ${NAVY} ${FOCUS}`}>{tr("View all jobs")}<ArrowIcon className="size-4 rotate-90" /></Link>} />
+          <ol className="m-0 mt-3 grid list-none grid-cols-2 gap-3 p-0 lg:flex lg:items-center lg:gap-2">
+            {STAGES.map((s, i) => (
+              <li key={s} className="flex min-w-0 items-center gap-2 lg:flex-1">
+                {i > 0 && <NextIcon className="hidden size-5 flex-none text-[#8a96b3] lg:block" />}
+                <Link href={`/app/jobs?stage=${STAGE_KEYS[i]}`} className={`flex min-w-0 flex-1 items-center gap-3 rounded-2xl border bg-gradient-to-br p-3 no-underline hover:shadow-md md:gap-4 md:p-4 lg:rounded-full ${TONE[STAGE_LOOK[i].tone].box} ${FOCUS}`}>
+                  <Dot tone={STAGE_LOOK[i].tone} small>{STAGE_LOOK[i].icon}</Dot>
+                  <span className="flex min-w-0 flex-col"><span className={`text-sm font-semibold leading-snug ${NAVY}`}>{tr(s)}</span><b className={`text-2xl leading-tight tabular-nums ${NAVY}`}>{stages[i]}</b><i aria-hidden className={`mt-1 h-[3px] w-8 rounded-full ${TONE[STAGE_LOOK[i].tone].line}`} /></span>
                 </Link>
-              );
-            })}
-          </section>
-        )}
-      </div>
-    </>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
   );
 }

@@ -91,7 +91,7 @@ export const HI_PLANS: Record<string, string> = {
   "Choose a plan to add new work again.": "फिर से नया काम जोड़ने के लिए प्लान चुनें।",
   "Only the owner can choose a plan. Ask them to do it, then try again.": "प्लान सिर्फ़ मालिक चुन सकता है। उनसे कहें, फिर दोबारा कोशिश करें।",
   "Your jobs, customers, bills and dues are safe. You can still open and download them.": "आपके जॉब, ग्राहक, बिल और उधार सुरक्षित हैं। आप उन्हें अब भी खोल और डाउनलोड कर सकते हैं।",
-  "Back to Today": "आज पर वापस",
+  "Back to Dashboard": "डैशबोर्ड पर वापस",
   "{a}: unlimited staff logins. The owner login is free.": "{a}: असीमित स्टाफ़ लॉगिन। मालिक का लॉगिन फ़्री है।",
   "{a}: {b} staff logins. The owner login is free.": "{a}: {b} स्टाफ़ लॉगिन। मालिक का लॉगिन फ़्री है।",
   "Your plan includes {a} staff logins. {b} are in use. You can still add staff; more logins need the Workshop Pro plan.": "आपके प्लान में {a} स्टाफ़ लॉगिन हैं। {b} इस्तेमाल में हैं। आप स्टाफ़ फिर भी जोड़ सकते हैं; ज़्यादा लॉगिन के लिए वर्कशॉप प्रो प्लान चाहिए।",

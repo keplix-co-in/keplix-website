@@ -139,6 +139,13 @@ export interface TodaySummary {
   udhaar?: { totalPaise: number; pendingPaise?: number; customerCount: number; rows: { customer: { id: string; name: string; phone: string }; note: string | null; billCount: number; oldestIssuedAt: string; balancePaise: number; lastReminderAt: string | null }[] };
   bills?: { todayCount: number; todayTotalPaise?: number };
 }
+export type TrendPeriod = "day" | "week" | "month";
+/** The Dashboard's comparison. `previousPaise` is the same stretch of the period before (yesterday up to this time). */
+export interface TodayTrend {
+  period: TrendPeriod; from: string; to: string;
+  startOfDay?: { open: number; waiting: number; ready: number };
+  money?: { collectedPaise: number; upiPaise: number; cashPaise: number; otherPaise: number; previousPaise: number; expensesPaise?: number };
+}
 export interface JobsListRow { id: string; number: number; status: JobStatus; complaint: string; createdAt: string; plate: string | null; make: string | null; model: string | null; customerName: string | null; assignedTo: { id: string; name: string } | null; amountPaise?: number; payment?: "paid"|"unpaid"|"part"|"udhaar" }
 export interface JobsListResult { page: number; pageSize: number; total: number; counts: { all: number; open: number; ready: number; unpaid: number | null }; mechanics: { id: string; name: string }[]; jobs: JobsListRow[] }
 export interface WorkJob { id: string; number: number; status: JobStatus; complaint: string; plate: string | null; make: string | null; model: string | null; assignedToId: string | null; hours: number; done: boolean }
@@ -433,6 +440,7 @@ export const api = {
   udhaarRemindOver: (minDays: number) => request<{ customers: { customer: { id: string; name: string; phone?: string | null }; balancePaise: number; ageDays: number }[] }>("/udhaar/remind-over", { method: "POST", body: body({ minDays }) }),
   today: () => request<Today>("/today"),
   todaySummary: () => request<TodaySummary>("/today/summary"),
+  todayTrend: (period: TrendPeriod) => request<TodayTrend>(`/today/trend${qs({ period })}`),
   jobsList: (p: Record<string, string | undefined> = {}) => request<JobsListResult>(`/jobs-list${qs(p)}`),
   workload: () => request<WorkloadResult>("/workload"),
   search: (q: string) => request<SearchResult>(`/search${qs({ q })}`),

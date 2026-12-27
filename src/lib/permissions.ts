@@ -27,7 +27,7 @@ export interface NavItem { href: string; label: string; any: Permission[]; /** a
    Page 8 (2026-12-13): the Stock group is 4 items: Stock, Buy parts, Suppliers (manager sees it without money), Services & prices. Parts orders, Purchases and Stock value are gone.
    Page 6 (2026-12-13): Voice notes, Pickup & drop, Warranty and Health checks are gone. Not built yet: Packages & AMC, Settings home. */
 export const NAV: NavItem[] = [
-  { href: "/app/today", label: "Today", any: [], group: "Work", tab: true },
+  { href: "/app/today", label: "Dashboard", any: [], group: "Work", tab: true },
   { href: "/app/jobs", label: "Jobs board", any: ["jobs.view_all", "jobs.view_own"], group: "Work", tab: true },
   { href: "/app/appointments", label: "Appointments", any: ["appointments.view"], group: "Work" },
   { href: "/app/customers", label: "Customers", any: ["customers.edit", "customers.phone"], also: ["customers.view"], group: "Work", tab: true },

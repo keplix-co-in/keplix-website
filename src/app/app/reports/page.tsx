@@ -41,7 +41,7 @@ export default function Reports() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3.5">
-        <Crumb href="/app/today" label={tr("Back to Today")} />
+        <Crumb href="/app/today" label={tr("Back to Dashboard")} />
         <PageHeader title={tr("Reports")} subtitle={tr("Every report in one place. Pick one to see your numbers.")} />
       </div>
       <p className="rounded-xl bg-sunken px-4 py-2.5 text-sm text-ink-2">{noMoney ? tr("You are signed in as {a}. You can open the daily reports. Money reports are for the Owner and Accountant.", { a: me.data?.role.name }) : tr("Reports are built from your bills, payments and expenses. Figures are as of {a}.", { a: today })}</p>

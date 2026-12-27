@@ -27,6 +27,7 @@ import { PartAsks } from "@/components/jobflow/PartAsks";
 import { canTakeJobs } from "@/lib/staff";
 import { isPartAsk, workDoneBlocked } from "@/lib/jobflow";
 import { callablePhone } from "@/lib/phone";
+import { waLink } from "@/lib/wa";
 import { RefundAdvance } from "@/components/finance/RefundAdvance";
 
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
@@ -117,6 +118,8 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   // a part and its labour are one row on screen (two lines underneath, so bill and GST stay correct)
   const estRows = pairLabour(waiting.filter((l) => !isPartAsk(l)));
   const wa = callablePhone(j.customer?.phone);
+  // only when the car is ready and this role may see the whole number
+  const readyWa = j.status === "ready" ? waLink(j.customer?.phone, tr("Hello, your vehicle {a} is ready. You can come and collect it.", { a: j.vehicle?.plate ?? "" })) : null;
 
   const billable = lines.filter((l) => isBillable(approvalOf(l)));
   // waiting lines sit in the Estimate box until the customer says yes or no
@@ -192,6 +195,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
           ) : (
             j.status !== "cancelled" && can("jobs.edit") && <WorkDoneActions blocked={workDoneBlocked(j.status, lines) ? tr("Nothing is approved yet. Get the customer's yes first.") : undefined} canBill={canBill} isMech={isMech} busy={workDone.isPending} onWorkDone={() => workDone.mutate(isMech ? null : `/app/jobs/${id}/bill`)} waHref={wa ? `https://wa.me/${wa.length === 10 ? "91" + wa : wa}` : undefined} />
           )}
+          {!isMech && readyWa && <a href={readyWa} target="_blank" rel="noreferrer" className={btnClass("secondary")}>{tr("Tell the customer it is ready")}</a>}
           {!isMech && j.status === "delivered" && !j.bill && !!j.cancelledBills?.length && canBill && <ALink kind="primary" href={`/app/jobs/${id}/bill`}>{tr("Make the bill again")}</ALink>}
           {!isMech && can("bills.view") && (j.cancelledBills ?? []).map((c) => <Link key={c.id} href={`/app/bills/${c.id}`} className="text-[13px] text-bad">{tr("Bill #")}{c.number} {tr("was cancelled")}{c.cancelReason ? `: ${c.cancelReason}` : ""}</Link>)}
               <ALink href={`/app/jobs/${id}/print`}>{tr("Print job card")}</ALink>

@@ -142,7 +142,7 @@ export const HI_JOBS: Record<string, string> = {
   "Tell {a}: open Roles and permissions and switch on “{b}” for your role.": "{a} से कहें: रोल और अनुमतियाँ खोलकर आपके रोल के लिए “{b}” चालू करें।",
   "No phone": "फ़ोन नहीं", "Could not load {a}": "{a} लोड नहीं हुआ", "Something went wrong on our side. Your data is safe. Try again in a moment.": "हमारी तरफ़ कुछ गड़बड़ हुई। आपका डेटा सुरक्षित है। थोड़ी देर में फिर कोशिश करें।",
   "Try again": "फिर कोशिश करें", "Get help": "मदद लें", "Ref E-{a}": "रेफ़ E-{a}", "This screen is not for your role": "यह स्क्रीन आपके रोल के लिए नहीं है",
-  "Back to Today": "आज पर वापस", "This page is not part of your role": "यह पेज आपके रोल में नहीं है", "is set up as": "का रोल है", "Seeing this needs the “": "इसे देखने के लिए “",
+  "Back to Dashboard": "डैशबोर्ड पर वापस", "This page is not part of your role": "यह पेज आपके रोल में नहीं है", "is set up as": "का रोल है", "Seeing this needs the “": "इसे देखने के लिए “",
   "” permission. Only the owner can change roles.": "” अनुमति चाहिए। रोल सिर्फ़ मालिक बदल सकता है।", "Nothing here yet.": "यहाँ अभी कुछ नहीं।", "Breadcrumb": "ब्रेडक्रम्ब",
   "Saved on phone · {a}": "फ़ोन में सेव · {a}", "You are offline": "आप ऑफ़लाइन हैं", "Saved on phone, will sync when the network is back.": "फ़ोन में सेव है, नेटवर्क आने पर सिंक होगा।",
   "Job cards, photos and status updates work offline. WhatsApp and UPI confirmation need internet.": "जॉब कार्ड, फ़ोटो और स्टेटस अपडेट ऑफ़लाइन चलते हैं। WhatsApp और UPI कन्फ़र्मेशन के लिए इंटरनेट चाहिए।",

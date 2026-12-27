@@ -17,3 +17,5 @@ export const fmtTime = (d: string) => new Date(d).toLocaleTimeString("en-IN", { 
 export const istLocalToIso = (v: string) => new Date(`${v}:00+05:30`).toISOString();
 /** Quantity: up to 3 decimals, no trailing zeros. */
 export const fmtQty = (n: number | null | undefined) => (n === null || n === undefined || Number.isNaN(n) ? "—" : String(Math.round(n * 1000) / 1000));
+/** The date `n` days after (or before) a YYYY-MM-DD date. */
+export const shiftDay = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);

@@ -23,7 +23,7 @@ export default function PlanEndedPage() {
         <div className="rounded-xl bg-paper p-4 text-sm"><b>{tr("Nothing is lost.")}</b> {tr("Your jobs, customers, bills and dues are safe. You can still open and download them.")}</div>
         <div className="flex flex-wrap gap-3">
           {owner && <LinkButton href="/app/settings/plan">{tr("See plans")}</LinkButton>}
-          <LinkButton href="/app/today" variant="ghost">{tr("Back to Today")}</LinkButton>
+          <LinkButton href="/app/today" variant="ghost">{tr("Back to Dashboard")}</LinkButton>
         </div>
       </div>
     </Page>

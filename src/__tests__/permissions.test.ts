@@ -15,14 +15,14 @@ describe("can()", () => {
   });
 });
 describe("visibleNav", () => {
-  it("shows a mechanic only Today and Jobs (customer pages are not for mechanics)", () => { expect(labels(mechanic)).toEqual(["Today", "Jobs board"]); });
+  it("shows a mechanic only Today and Jobs (customer pages are not for mechanics)", () => { expect(labels(mechanic)).toEqual(["Dashboard", "Jobs board"]); });
   it("has no menu entry for the removed pages (page 6)", () => { const all = NAV.map((i) => i.label); for (const gone of ["Voice notes", "Pickup & drop", "Warranty", "Health checks"]) expect(all).not.toContain(gone); });
   it("hides jobs and staff from an accountant", () => {
     const l = labels(accountant);
     expect(l).toContain("Bills & payments"); expect(l).toContain("Settings");
     expect(l).not.toContain("Jobs board"); expect(l).not.toContain("Staff"); expect(l).not.toContain("Roles");
   });
-  it("always keeps Today", () => { expect(labels([])).toEqual(["Today"]); });
+  it("always keeps Today", () => { expect(labels([])).toEqual(["Dashboard"]); });
 });
 
 it("shows Settings in the side menu with garage.view, not to a mechanic", async () => {
