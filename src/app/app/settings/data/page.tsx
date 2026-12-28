@@ -62,7 +62,7 @@ export default function DataSettings() {
         <div className="flex flex-wrap gap-4 text-sm"><Link href="/app/customers/import" className="font-semibold underline">{tr("Customers + vehicles (name, phone, plate, make, model)")}</Link></div></section>
       <section className={SEC}><h2 className={H2}>{tr("Export everything")}</h2><p className={SUB}>{tr("Your data is yours. Download all of it any time, no fee, no waiting for support.")}</p>
         <div className="flex flex-wrap gap-4 text-sm"><Link href="/app/customers" className="font-semibold underline">{tr("Customers + vehicles")}</Link><Link href="/app/jobs" className="font-semibold underline">{tr("Jobs + estimates")}</Link><Link href="/app/bills" className="font-semibold underline">{tr("Bills + payments")}</Link><Link href="/app/udhaar" className="font-semibold underline">{tr("Dues + expenses")}</Link></div>
-        <span className={FOOT}>{tr("Every list has its own Download button. For your CA, use the GST export under")} <Link href="/app/reports" className="font-semibold underline">{tr("Reports")}</Link>.</span></section>
+        <span className={FOOT}>{tr("Every list has its own Download button. For your CA, use")} <Link href="/app/export" className="font-semibold underline">{tr("Export for CA / Tally")}</Link>.</span></section>
       <section className={SEC}><h2 className={H2}>{tr("Backup")}</h2><p className={SUB}>{tr("Your garage data is kept in a managed database in Mumbai, India. Download the lists above from time to time so you also have your own copy.")}</p></section>
       <PrivacySection />
       <section className="flex flex-col gap-3.5 rounded-2xl border border-bad bg-card p-[22px]"><h2 className={`${H2} text-bad-ink`}>{tr("Danger zone: delete garage")}</h2>

@@ -7,7 +7,11 @@ import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Chip, FOOT_NOTE, NoAccess, Page, Plate, TABLE_HEAD, TABLE_ROW, TableShell, TILE_GRID, Tile, TitleBlock, btnClass, type Tone } from "@/components/work";
 import { formatPaise } from "@/lib/money";
-import { downloadCsv, waLink } from "@/lib/moneyUi";
+import { todayIST } from "@/lib/dates";
+import { ageingTables, oneBook } from "@/lib/reportFile";
+import { rangeLong } from "@/lib/reportPeriod";
+import { DownloadMenu } from "@/components/DownloadMenu";
+import { waLink } from "@/lib/moneyUi";
 import { useState } from "react";
 
 const GRID = "grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,.7fr)_minmax(0,.9fr)_minmax(0,1fr)_90px]";
@@ -35,7 +39,7 @@ export default function AgeingReport() {
       <div className="flex flex-col gap-3">
         <ALink href="/app/reports" className="self-start">{tr("All reports")}</ALink>
         <TitleBlock title={tr("Dues ageing")} subtitle={tr("Who owes you money, grouped by how old the dues are. The older it gets, the harder it is to get back.")}>
-          <button type="button" className={btnClass("secondary")} disabled={rows.length === 0} onClick={() => downloadCsv("udhaar-ageing.csv", rows.map((c) => ({ Customer: c.customer.name, Vehicle: c.plate ?? "", "Age (days)": c.ageDays, "Owed (₹)": c.balancePaise / 100, Bucket: c.bucket })))}>{tr("Download Excel")}</button>
+          <DownloadMenu disabled={!d || rows.length === 0} book={() => { const day = todayIST(); return oneBook(tr("Dues ageing"), rangeLong({ from: day, to: day }, tr), me?.garage.name ?? "", `udhaar-${day}`, [{ name: tr("Udhaar"), tables: ageingTables(d!, tr) }]); }} />
           {canRemind && <button type="button" className={btnClass("secondary")} disabled={over.isPending} onClick={() => over.mutate()}>{tr("Remind everyone over 30 days")}</button>}
         </TitleBlock>
       </div>

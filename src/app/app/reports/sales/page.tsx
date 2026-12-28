@@ -7,8 +7,10 @@ import type { SalesExtra } from "@/lib/team";
 import { useRange } from "@/components/DateRange";
 import { useCan, useMe } from "@/hooks/useMe";
 import { fmtDate } from "@/lib/dates";
+import { rangeLong } from "@/lib/reportPeriod";
+import { oneBook, salesSheets } from "@/lib/reportFile";
 import { formatPaise } from "@/lib/money";
-import { RSection, RTile, RTiles, ReportHead, ShareBar, change, downloadCsv, pct } from "@/components/reports";
+import { RSection, RTile, RTiles, ReportHead, ShareBar, change, pct } from "@/components/reports";
 import { DataTable, ErrorState, Loading, NoAccess } from "@/components/ui";
 import { team2, monthName } from "@/lib/team2";
 
@@ -41,10 +43,10 @@ export default function SalesReport() {
   const paid = r ? [...modes.map((m, i) => ({ ...m, color: COL[i % 3]! })), ...(r.paidUnrecordedPaise > 0 ? [{ label: tr("Paid, way of paying not recorded"), paise: r.paidUnrecordedPaise, color: "#7c7466" }] : []), ...(r.unpaidPaise > 0 ? [{ label: tr("Dues, not paid yet"), paise: r.unpaidPaise, color: "#b3ab9e" }] : [])] : [];
   const topMax = r?.topServices[0]?.amountPaise ?? 1;
   const labourPartsTotal = r ? r.labourPaise + r.partsPaise + r.otherPaise : 0;
-  const csv = r ? () => downloadCsv(`sales-${from}-${to}`, [["Date", "Bills", "Billed", "Collected"], ...r.perDay.map((d) => [d.date, d.bills, d.billedPaise / 100, d.collectedPaise / 100])]) : undefined;
+  const book = r ? () => oneBook(tr("Sales & GST"), rangeLong({ from, to }, tr), me.data?.garage.name ?? "", `sales-${from}-${to}`, salesSheets(r, { from, to }, tr, true)) : undefined;
   return (
     <div className="flex flex-col gap-6">
-      <ReportHead title={tr("Sales & GST")} subtitle={tr("What you billed and collected between two dates. {a} to {b}.", { a: fmtDate(from), b: fmtDate(to) })} csv={csv}><Link href="/app/export" className="inline-flex min-h-11 items-center rounded-xl border border-line-strong px-4 text-[15px] font-semibold">{tr("Export for CA / Tally")}</Link></ReportHead>
+      <ReportHead title={tr("Sales & GST")} subtitle={tr("What you billed and collected between two dates. {a} to {b}.", { a: fmtDate(from), b: fmtDate(to) })} book={book} />
       {picker}
       {q.isLoading && <Loading />}
       {q.error && <ErrorState what={tr("the sales report")} error={q.error} onRetry={() => q.refetch()} />}
@@ -69,7 +71,7 @@ export default function SalesReport() {
                     </div>))}
                 </div>
               )}
-              {peak && <span className="text-[13px] text-muted">{tr("Best day was {a} at {b}. Sundays are quieter. Totals include GST.", { a: fmtDate(peak.date), b: formatPaise(peak.billedPaise) })}</span>}
+              {peak && <span className="text-[13px] text-muted">{tr("Best day was {a} at {b}. Totals include GST.", { a: fmtDate(peak.date), b: formatPaise(peak.billedPaise) })}</span>}
             </RSection>
             <RSection id="m-h" title={tr("How it was paid")}>
               {paid.length === 0 ? <p className="text-sm text-ink-2">{tr("No bills in these dates.")}</p> : <ShareBar parts={paid} />}

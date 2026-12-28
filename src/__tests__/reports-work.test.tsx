@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a> }));
@@ -12,39 +12,11 @@ vi.mock("@/hooks/useMe", () => ({
 const mocks = vi.hoisted(() => ({ jobsReport: vi.fn(), stockReport: vi.fn(), salesReport: vi.fn(), ageingReport: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), api: mocks }));
 
-import Home from "@/app/app/reports/page";
 import Jobs from "@/app/app/reports/jobs/page";
 import Stock from "@/app/app/reports/stock/page";
 
 const wrap = (ui: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 const kind = { full: 2, quick: 1, avgFullDays: 1.5, avgFullMins: 2160, avgQuickMins: 30, longestFullDays: 2, longestFullMins: 2880, longestQuickMins: 30 };
-
-describe("reports home", () => {
-  beforeEach(() => { localStorage.clear(); });
-  it("owner: profit per job is first, parts sales and expense report are gone", () => {
-    perms.list = ["reports.view", "money.view", "jobs.view_all", "stock.edit", "attendance.manage"];
-    wrap(<Home />);
-    const names = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(names[0]).toBe("Profit per job");
-    expect(names).toEqual(expect.arrayContaining(["Jobs & mechanics", "Stock report", "Sales & GST"]));
-    expect(names.join()).not.toMatch(/Parts sales|Expense|Day book/);
-  });
-  it("accountant: has money access, but profit per job stays with the owner", () => {
-    perms.list = ["reports.view", "money.view", "stock.view", "udhaar.view"];
-    perms.role = "accountant";
-    wrap(<Home />);
-    perms.role = "owner";
-    const links = screen.queryAllByRole("link", { name: "Open report" }).map((a) => a.getAttribute("href"));
-    expect(links.length).toBeGreaterThan(0);
-    expect(links).not.toContain("/app/reports/profit");
-  });
-  it("manager: profit per job is shown as not available", () => {
-    perms.list = ["jobs.view_all", "stock.edit", "attendance.manage", "udhaar.view"];
-    wrap(<Home />);
-    expect(screen.getAllByText("Not available for your role").length).toBeGreaterThan(0);
-    expect(screen.queryAllByRole("link", { name: "Open report" }).map((a) => a.getAttribute("href"))).not.toContain("/app/reports/profit");
-  });
-});
 
 describe("work reports", () => {
   it("jobs report shows the split and per mechanic table", async () => {
@@ -72,13 +44,6 @@ describe("work reports", () => {
 });
 
 describe("reports audit fixes (2026-12-19)", () => {
-  it("home: only the six reports, no favourites and no Coming soon", () => {
-    perms.list = ["reports.view", "money.view", "jobs.view_all", "stock.edit", "udhaar.view"];
-    wrap(<Home />);
-    const names = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(names).toEqual(["Profit per job", "Jobs & mechanics", "Sales & GST", "Dues report", "Export for CA / Tally", "Stock report", "Customers report"]);
-    expect(document.body.textContent).not.toMatch(/Coming soon|favourite|Staff report|Mechanic report|Business summary/i);
-  });
   it("jobs & mechanics: shows days present, hours for a short full job, and a Not assigned row", async () => {
     perms.list = ["jobs.view_all"];
     const row = { full: 1, quick: 0, avgFullDays: 0, avgFullMins: 45, avgQuickMins: 0, longestFullDays: 0, longestFullMins: 45, longestQuickMins: 0 };

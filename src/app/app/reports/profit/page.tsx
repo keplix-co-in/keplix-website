@@ -13,7 +13,7 @@ import { RSection, RTile, RTiles } from "@/components/reports";
 export default function ProfitPerJob() {
   const tr = useT();
   const me = useMe(); const owner = me.data?.role.key === "owner" && (me.data?.permissions ?? []).includes("money.view"); // owner AND money.view, same as the server
-  const q = useQuery({ queryKey: ["profit-per-job"], queryFn: team2.profit, enabled: owner });
+  const q = useQuery({ queryKey: ["profit-per-job"], queryFn: () => team2.profit(), enabled: owner });
   const [low, setLow] = useState(false);
   if (me.isLoading) return <Loading />;
   if (!owner) return <NoAccess need={tr("View profit per job")} person={me.data?.user.name} role={me.data?.role.name} />;

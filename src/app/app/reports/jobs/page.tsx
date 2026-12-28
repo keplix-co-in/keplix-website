@@ -6,7 +6,9 @@ import { api } from "@/lib/api";
 import { useRange } from "@/components/DateRange";
 import { useCan, useMe } from "@/hooks/useMe";
 import { fmtDate } from "@/lib/dates";
-import { RSection, RTile, RTiles, ReportHead, downloadCsv, dur, pct } from "@/components/reports";
+import { rangeLong } from "@/lib/reportPeriod";
+import { jobTables, oneBook } from "@/lib/reportFile";
+import { RSection, RTile, RTiles, ReportHead, dur, pct } from "@/components/reports";
 import { DataTable, ErrorState, Loading, NoAccess } from "@/components/ui";
 
 const STATUS: Record<string, string> = { received: tk("Check-in"), inspecting: tk("Estimate & work"), estimate_sent: tk("Estimate & work"), approved: tk("Estimate & work"), in_progress: tk("Estimate & work"), ready: tk("Handover"), qc: tk("Handover") };
@@ -25,10 +27,10 @@ export default function JobsReport() {
   for (const o of r?.openByStatus ?? []) open.set(STATUS[o.status] ?? tk("Bill"), (open.get(STATUS[o.status] ?? "Bill") ?? 0) + o.jobs);
   const statusRows = r ? [[tk("Closed"), r.done], ...open.entries()] as [string, number][] : [];
   const total = statusRows.reduce((s, [, n]) => s + n, 0);
-  const csv = r ? () => downloadCsv(`jobs-${from}-${to}`, [["Mechanic", "Full", "Quick", "Total", "Days present", "Days marked"], ...r.mechanics.map((m) => [m.name, m.full, m.quick, m.total, m.daysPresent, m.daysMarked])]) : undefined;
+  const book = r ? () => oneBook(tr("Jobs & mechanics"), rangeLong({ from, to }, tr), me.data?.garage.name ?? "", `jobs-${from}-${to}`, [{ name: tr("Jobs"), tables: jobTables(r, { from, to }, tr) }]) : undefined;
   return (
     <div className="flex flex-col gap-6">
-      <ReportHead title={tr("Jobs & mechanics")} subtitle={tr("How many jobs came in, where they stand, which mechanic did them, how long they took and who was at work. {a} to {b}.", { a: fmtDate(from), b: fmtDate(to) })} csv={csv} />
+      <ReportHead title={tr("Jobs & mechanics")} subtitle={tr("How many jobs came in, where they stand, which mechanic did them, how long they took and who was at work. {a} to {b}.", { a: fmtDate(from), b: fmtDate(to) })} book={book} />
       {picker}
       {q.isLoading && <Loading />}
       {q.error && <ErrorState what={tr("the jobs report")} error={q.error} onRetry={() => q.refetch()} />}

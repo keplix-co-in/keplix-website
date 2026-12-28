@@ -1,3 +1,4 @@
+import type { CaPack, ExportLogRow, PortalRow } from "@/lib/caPack";
 import type { ExportBill, ExportNote } from "./exportFiles";
 import { getToken, setStaffToken } from "./session";
 import type { DeviceBody } from "./push";
@@ -102,7 +103,7 @@ export interface UdhaarSettings { defaultLimitPaise: number; fleetLimitPaise: nu
 export interface ReminderRow { customerId: string; name: string; at: string; channel: string; paidAfter: { amountPaise: number; method: string; at: string } | null }
 export interface CreditNoteDoc { id: string; no: string; billId: string; billNumber: number; customerName: string; reason: string; lines: { lineId: string; name: string; hsn: string | null; creditPaise: number; taxPaise: number }[]; mode: "upi" | "cash" | "udhaar"; utr?: string | null; taxablePaise: number; cgstPaise: number; sgstPaise: number; totalPaise: number; status: "created" | "pending_approval"; createdAt: string }
 export interface TaxRow { taxablePaise: number; cgstPaise: number; sgstPaise: number; igstPaise?: number; taxPaise: number }
-export interface GstReport { month: string; from: string; to: string; gstin: string | null; gstType: string; name: string; taxableSalesPaise: number; invoiceCount: number; gstCollectedPaise: number; cgstPaise: number; sgstPaise: number; igstPaise?: number; inputCreditPaise: number; inputCgstPaise: number; inputSgstPaise: number; toPayPaise: number; creditLeftPaise?: number; blockedCreditPaise?: number; rentNoGstinPaise?: number; gstr1: (TaxRow & { type: string; invoices: number })[]; hsn: (TaxRow & { code: string; what: string; rate: number })[]; creditNoteCount: number }
+export interface GstReport { month: string; from: string; to: string; gstin: string | null; gstType: string; name: string; taxableSalesPaise: number; invoiceCount: number; gstCollectedPaise: number; cgstPaise: number; sgstPaise: number; igstPaise?: number; inputCreditPaise: number; inputCgstPaise: number; inputSgstPaise: number; inputIgstPaise?: number; returnedGst?: { cgstPaise: number; sgstPaise: number; igstPaise: number }; toPayPaise: number; creditLeftPaise?: number; blockedCreditPaise?: number; rentNoGstinPaise?: number; gstr1: (TaxRow & { type: string; invoices: number })[]; hsn: (TaxRow & { code: string; what: string; rate: number })[]; creditNoteCount: number }
 export interface CounterBillInput { customerId?: string; customerName?: string; phone?: string; gstin?: string; businessName?: string; interstate?: boolean; lines: { name: string; hsn?: string; qty: number; unitPaise: number; gstRate: number; partId?: string }[]; discountPaise: number; payMode: "upi" | "cash" | "udhaar" | "card"; note?: string }
 export interface UdhaarPage { customers: UdhaarCustomer[]; totalPaise: number; pendingPaise?: number; buckets: { key: string; label: string; totalPaise: number; names: string[] }[]; settings: UdhaarSettings; oldest: { name: string; ageDays: number } | null }
 export interface BillsSummary { todayCount: number; unpaidCount: number; todayBilledPaise?: number; udhaarPaise?: number; pendingPaise?: number; collectedTodayPaise?: number }
@@ -284,14 +285,16 @@ export interface AgeingReport {
   totalPaise: number; pendingPaise?: number; averageAgeDays?: number;
 }
 export interface JobKindSplit { full: number; quick: number; avgFullDays: number; avgFullMins: number; avgQuickMins: number; longestFullDays: number; longestFullMins: number; longestQuickMins: number }
+export interface JobBar { label: string; jobs: number; from?: string; to?: string; full?: number; quick?: number }
 export interface JobsReport extends JobKindSplit {
   from: string; to: string; done: number; prevDone: number; open: number; openByStatus: { status: string; jobs: number }[];
-  weeks: { label: string; jobs: number }[]; bestWeek: { label: string; jobs: number } | null;
+  /** 7-day steps from the first date, and calendar months. Both can be missing or without the split on an older server. */
+  weeks: JobBar[]; months?: Omit<JobBar, "label">[]; bestWeek: { label: string; jobs: number } | null;
   /** Everyone who closed a job or is an active mechanic, plus "Not assigned". No money. */
   mechanics: (JobKindSplit & { membershipId: string; name: string; total: number; daysPresent: number; daysMarked: number })[];
 }
 /** valuePaise fields are absent without stock.costs. */
-export interface StockPart { id: string; name: string; onHand: number; min: number; group: string; supplier: string | null; valuePaise?: number; lastSold?: string | null }
+export interface StockPart { id: string; name: string; onHand: number; min: number; group: string; supplier: string | null; valuePaise?: number; lastSold?: string | null; /** 0 = finished, null = not used lately */ lastsDays?: number | null }
 export interface StockReport {
   from: string; to: string; asOf: string; partCount: number; lowCount: number; outCount: number;
   valuePaise?: number; slowValuePaise?: number; groups: { group: string; valuePaise?: number }[];
@@ -489,8 +492,12 @@ export const api = {
   gstReport: (month: string, since?: string) => request<GstReport>(`/reports/gst?month=${month}${since ? `&since=${since}` : ""}`),
   tallyLedgers: () => request<{ ledgers: Record<string, string> }>("/reports/tally-ledgers").then((r) => r.ledgers),
   saveTallyLedgers: (l: Record<string, string>) => request<{ ledgers: Record<string, string> }>("/reports/tally-ledgers", { method: "PUT", body: body(l) }).then((r) => r.ledgers),
-  exportHistory: () => request<{ history: { at: string; month: string; formats: string[]; by: string }[] }>("/reports/export").then((r) => r.history),
-  logExport: (b: { month: string; formats: string[]; by: string; kind?: "download" | "share"; email?: string }) => request<{ history: { at: string; month: string; formats: string[]; by: string }[] }>("/reports/export/log", { method: "POST", body: body(b) }),
+  exportHistory: () => request<{ history: ExportLogRow[] }>("/reports/export").then((r) => r.history),
+  caPack: (month: string) => request<CaPack>(`/reports/ca-pack?month=${month}`),
+  saveCa: (b: { name: string; email: string }) => request<{ ca: { name: string; email: string } }>("/reports/ca", { method: "PUT", body: body(b) }).then((r) => r.ca),
+  markCaMonth: (b: { month: string; step: "gstr1" | "closed"; done: boolean }) => request<unknown>("/reports/ca-month", { method: "PUT", body: body(b) }),
+  saveGstr2b: (b: { month: string; gstin: string; rows: PortalRow[] }) => request<{ ok: boolean }>("/reports/gstr2b", { method: "POST", body: body(b) }),
+  logExport: (b: { month: string; formats: string[]; by: string; kind?: "download" | "share"; email?: string; sentTo?: string }) => request<{ history: ExportLogRow[] }>("/reports/export/log", { method: "POST", body: body(b) }),
   /** Opening cash float / owner put money in / owner took money out. cash.close only; a closed day is refused. */
   addCashAdjustment: (b: { kind: "opening" | "owner_in" | "owner_out"; amountPaise: number; date?: string; note?: string }) => request<{ adjustment: { id: string } }>("/cash/adjustments", { method: "POST", body: body(b) }),
   /** Give back unused job advance money. */

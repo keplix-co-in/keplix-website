@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { team2, monthName, type CustRow } from "@/lib/team2";
 import { useCan, useMe } from "@/hooks/useMe";
 import { monthIST } from "@/lib/dates";
+import { INK, monthLabel, oneBook } from "@/lib/reportFile";
 import { formatPaise } from "@/lib/money";
 import { waLink } from "@/lib/team";
 import { DataTable, ErrorState, Loading, NoAccess, PlateChip } from "@/components/ui";
@@ -25,12 +26,18 @@ export default function CustomerReport() {
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <ErrorState what={tr("the customer report")} error={q.error} onRetry={() => q.refetch()} />;
   const d = q.data; const t = d.tiles;
+  const text = (label: string) => ({ label, kind: "text" as const }); const num = (label: string) => ({ label, kind: "num" as const }); const money = (label: string) => ({ label, kind: "money" as const });
+  const book = () => oneBook(tr("Customer report"), `${monthName(month)} ${month.slice(0, 4)}`, me.data?.garage.name ?? "", `customers-${month}`, [{ name: tr("Customers"), tables: [
+    { title: tr("New and returning"), cols: [text(tr("Month")), num(tr("New customers")), num(tr("Came back again"))], rows: d.newReturning.map((m) => [monthLabel(m.month), m.newCustomers, m.returning]), graph: { kind: "stack" as const, series: [{ col: 1, color: INK.quick }, { col: 2, color: INK.full }] } },
+    { title: tr("How often they visit"), cols: [text(tr("Visits")), num(tr("People"))], rows: Object.entries(d.visits).map(([k, v]) => [tr(VISIT_LABEL[k] ?? k), v]), graph: { kind: "bar" as const, series: [{ col: 1, color: INK.plain }] } },
+    { title: tr("Who spends the most"), note: tr("Last 12 months, with GST"), cols: [text(tr("Customer")), money(tr("Amount"))], rows: d.top.map((c) => [c.customer.name, c.spentPaise]) },
+  ] }]);
   const maxM = Math.max(1, ...d.newReturning.map((m) => m.newCustomers + m.returning));
   const maxV = Math.max(1, ...Object.values(d.visits));
   const name = (c: CustRow) => <span className="flex flex-col"><span className="font-semibold">{c.customer.name}</span><span className="text-[13px] text-muted">{c.customer.phone}</span></span>;
   return (
     <div className="flex flex-col gap-6">
-      <ReportHead title={tr("Customer report")} subtitle={tr("Who is new, who keeps coming back, and who has gone quiet. {a} {b}.", { a: monthName(month), b: month.slice(0, 4) })} />
+      <ReportHead title={tr("Customer report")} subtitle={tr("Who is new, who keeps coming back, and who has gone quiet. {a} {b}.", { a: monthName(month), b: month.slice(0, 4) })} book={book} />
       <RTiles>
         <RTile k={tr("Customers")} v={t.customers} note={tr("With at least one bill")} />
         <RTile k={tr("New in {a}", { a: monthName(month) })} v={t.newThisMonth} note={tr("{a}{b} vs last month", { a: t.newChange >= 0 ? "+" : "−", b: Math.abs(t.newChange) })} tone={t.newChange >= 0 ? "good" : "bad"} />

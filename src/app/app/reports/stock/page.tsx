@@ -6,8 +6,10 @@ import { api, type StockPart } from "@/lib/api";
 import { useRange } from "@/components/DateRange";
 import { useCan, useMe } from "@/hooks/useMe";
 import { fmtDate } from "@/lib/dates";
+import { rangeLong } from "@/lib/reportPeriod";
+import { oneBook, stockTables } from "@/lib/reportFile";
 import { formatPaise } from "@/lib/money";
-import { RSection, RTile, RTiles, ReportHead, downloadCsv } from "@/components/reports";
+import { RSection, RTile, RTiles, ReportHead } from "@/components/reports";
 import { DataTable, ErrorState, Loading, NoAccess } from "@/components/ui";
 
 /** Stock report: what the shelf is worth, what is low, what sells fast or sits. The server drops every value for roles without stock.costs. */
@@ -20,11 +22,11 @@ export default function StockReport() {
   if (!allowed) return <NoAccess need={tr("Stock report")} person={me.data?.user.name} role={me.data?.role.name} />;
   const r = q.data; const money = r?.valuePaise !== undefined;
   const maxG = Math.max(1, ...(r?.groups.map((g) => g.valuePaise ?? 0) ?? []));
-  const csv = r ? () => downloadCsv(`low-stock-${r.asOf}`, [["Part", "In stock", "Minimum", "Supplier"], ...r.low.map((p) => [p.name, p.onHand, p.min, p.supplier ?? ""])]) : undefined;
+  const book = r ? () => oneBook(tr("Stock report"), rangeLong({ from: r.asOf, to: r.asOf }, tr), me.data?.garage.name ?? "", `stock-${r.asOf}`, [{ name: tr("Stock"), tables: stockTables(r, tr) }]) : undefined;
   const lastSold = (p: StockPart) => (p.lastSold ? fmtDate(p.lastSold) : tr("Never"));
   return (
     <div className="flex flex-col gap-6">
-      <ReportHead title={tr("Stock report")} subtitle={tr("What your parts are worth, what is running low, and what sells fast or sits on the shelf. Sold between {a} and {b}.", { a: fmtDate(from), b: fmtDate(to) })} csv={csv} />
+      <ReportHead title={tr("Stock report")} subtitle={tr("What your parts are worth, what is running low, and what sells fast or sits on the shelf. Sold between {a} and {b}.", { a: fmtDate(from), b: fmtDate(to) })} book={book} />
       {picker}
       {q.isLoading && <Loading />}
       {q.error && <ErrorState what={tr("the stock report")} error={q.error} onRetry={() => q.refetch()} />}

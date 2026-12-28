@@ -1,71 +1,129 @@
 "use client";
+import { useState, type ReactNode } from "react";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useT, tk } from "@/lib/i18n";
-import Link from "next/link";
-import { useMe } from "@/hooks/useMe";
-import { can as hasPerm, type Permission } from "@/lib/permissions";
+import { api } from "@/lib/api";
+import { apiC } from "@/lib/groupE";
+import type { SalesExtra } from "@/lib/team";
+import { team2 } from "@/lib/team2";
+import { useCan, useMe } from "@/hooks/useMe";
 import { todayIST } from "@/lib/dates";
-import { Crumb, Loading, NoAccess, PageHeader } from "@/components/ui";
+import { formatPaise } from "@/lib/money";
+import { periodRange, rangeLong, rangeShort, type PeriodKey, type Range } from "@/lib/reportPeriod";
+import { reportBook, share, type ReportData } from "@/lib/reportFile";
+import { ErrorState, Loading, NoAccess } from "@/components/ui";
+import { dur } from "@/components/reports";
+import { DownloadMenu } from "@/components/DownloadMenu";
+import { PeriodMenu } from "@/components/report/PeriodMenu";
+import { KeptHero, ProfitSection, SalesSection, UdhaarSection } from "@/components/report/money";
+import { CustomersSection, JobsSection, StockSection, type Care } from "@/components/report/work";
 
-type Who = "Owner" | "Manager" | "Accountant";
-interface Card { key: string; href: string | null; name: string; desc: string; need: Permission[]; who: Who[] } // names, blurbs and roles are translated where drawn
-const GROUPS: { name: string; blurb: string; cards: Card[] }[] = [
-  { name: tk("Main report"), blurb: tk("The number owners ask for most."), cards: [
-    { key: "profit", href: "/app/reports/profit", name: tk("Profit per job"), desc: tk("What each job really earned after parts cost and mechanic time. Only the Owner sees this."), need: ["money.view"], who: ["Owner"] },
-  ] },
-  { name: tk("Business"), blurb: tk("How the garage is doing and how the work is going."), cards: [
-    { key: "jobs", href: "/app/reports/jobs", name: tk("Jobs & mechanics"), desc: tk("Jobs by status, jobs and days present for each mechanic, quick job against full job, and the average time a job takes."), need: ["reports.view", "jobs.view_all"], who: ["Owner", "Manager", "Accountant"] },
-  ] },
-  { name: tk("Money"), blurb: tk("What you sold, the GST in it, and who still owes you."), cards: [
-    { key: "sales", href: "/app/reports/sales", name: tk("Sales & GST"), desc: tk("Billed and collected, labour and parts, how it was paid, top services, the GST, and this month's dues and expenses. Links to Export for CA / Tally."), need: ["reports.view"], who: ["Owner", "Accountant"] },
-    { key: "udhaar", href: "/app/reports/udhaar", name: tk("Dues report"), desc: tk("Who owes you and how old each due is. Start with the oldest."), need: ["reports.view", "udhaar.view"], who: ["Owner", "Manager", "Accountant"] },
-    { key: "export", href: "/app/export", name: tk("Export for CA / Tally"), desc: tk("Download bills and payments as Excel or Tally files, with a GST summary, for your CA."), need: ["reports.view"], who: ["Owner", "Accountant"] },
-  ] },
-  { name: tk("Stock"), blurb: tk("What is on your shelves and what is moving."), cards: [
-    { key: "stock", href: "/app/reports/stock", name: tk("Stock report"), desc: tk("Stock value, low stock to buy, and which parts sell fast or sit on the shelf."), need: ["reports.view", "stock.edit"], who: ["Owner", "Manager", "Accountant"] },
-  ] },
-  { name: tk("Customers"), blurb: tk("Who comes to you and who has gone quiet."), cards: [
-    { key: "customers", href: "/app/reports/customers", name: tk("Customers report"), desc: tk("New and returning customers, who has not come in six months, and your top 10 by spend."), need: ["reports.view"], who: ["Owner", "Accountant"] },
-  ] },
-];
-const WHO_CHIP: Record<Who, string> = { Owner: "bg-ink text-paper", Manager: "bg-[#dde8fd] text-[#1d3f99]", Accountant: "bg-[#d8f3e1] text-[#135c32]" };
+const NAV = [["profit", tk("Profit")], ["sales", tk("Sales")], ["udhaar", tk("Udhaar")], ["jobs", tk("Jobs and mechanics")], ["stock", tk("Stock")], ["customers", tk("Customers")]] as const;
 
-/** Reports home: every report grouped, with who can open each. */
-export default function Reports() {
-  const tr = useT();
-  const me = useMe();
-  const perms = me.data?.permissions;
-  if (me.isLoading) return <Loading />;
-  if (!hasPerm(perms, ["reports.view", "udhaar.view", "expenses.view", "cash.close", "stock.view"])) return <NoAccess need={tr("Reports")} person={me.data?.user.name} role={me.data?.role.name} />;
-  const noMoney = !hasPerm(perms, "reports.view");
-  const today = new Date(`${todayIST()}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+function Tile({ k, v, note, tone }: { k: string; v: ReactNode; note?: string; tone?: "good" | "bad" }) {
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3.5">
-        <Crumb href="/app/today" label={tr("Back to Dashboard")} />
-        <PageHeader title={tr("Reports")} subtitle={tr("Every report in one place. Pick one to see your numbers.")} />
+    <div className="flex flex-col gap-1 rounded-2xl border border-line bg-card p-5">
+      <span className="text-sm text-ink-2">{k}</span>
+      <span className="font-heading text-[30px] font-bold leading-tight tabular-nums">{v}</span>
+      {note && <span className={`text-[13px] font-semibold ${tone === "good" ? "text-[#15803d]" : tone === "bad" ? "text-[#b42318]" : "text-muted"}`}>{note}</span>}
+    </div>
+  );
+}
+
+/** One part of the page. It loads and fails on its own, so one slow or broken report never hides the others. */
+function Load<T>({ q, what, children }: { q: UseQueryResult<T>; what: string; children: (d: T) => ReactNode }) {
+  if (q.data) return <>{children(q.data)}</>;
+  if (q.error) return <ErrorState what={what} error={q.error} onRetry={() => q.refetch()} />;
+  return <Loading />;
+}
+
+/**
+ * Reports: the whole garage on one page for one set of dates.
+ * Owner sees everything. Accountant sees all money but not profit per job. Manager sees jobs and stock without any rupee figure.
+ * The server checks the same permissions again; hiding a part here only avoids asking for it.
+ */
+export default function Reports() {
+  const tr = useT(); const me = useMe(); const can = useCan();
+  const [key, setKey] = useState<PeriodKey>("month"); const [range, setRange] = useState<Range>(() => periodRange("month"));
+  const owner = me.data?.role.key === "owner";
+  const allowed = can(["reports.view", "stock.edit"]);
+  const see = {
+    profit: can("money.view") && can("reports.view"), low: owner && can("money.view"), sales: can("reports.view"), udhaar: can("reports.view"),
+    jobs: allowed && can(["reports.view", "jobs.view_all"]), stock: allowed, customers: can("money.view") && can("reports.view"), care: can("appointments.manage"),
+  };
+  const { from, to } = range;
+  const kept = useQuery({ queryKey: ["report", "kept", from, to], queryFn: () => team2.kept(range), enabled: see.profit });
+  const low = useQuery({ queryKey: ["report", "low", from, to], queryFn: () => team2.profit({ from, to, limit: 5 }), enabled: see.low });
+  const sales = useQuery({ queryKey: ["report", "sales", from, to], queryFn: () => api.salesReport(range) as Promise<Awaited<ReturnType<typeof api.salesReport>> & SalesExtra>, enabled: see.sales });
+  const ageing = useQuery({ queryKey: ["udhaar", "ageing"], queryFn: () => api.ageingReport(), enabled: see.udhaar });
+  const jobs = useQuery({ queryKey: ["report", "jobs", from, to], queryFn: () => api.jobsReport(range), enabled: see.jobs });
+  const stock = useQuery({ queryKey: ["report", "stock", from, to], queryFn: () => api.stockReport(range), enabled: see.stock });
+  const customers = useQuery({ queryKey: ["report", "customers", from, to], queryFn: () => team2.customers(undefined, range), enabled: see.customers });
+  const careOn = see.customers && see.care;
+  const reviews = useQuery({ queryKey: ["reviews"], queryFn: apiC.reviews, enabled: careOn });
+  const complaints = useQuery({ queryKey: ["complaints"], queryFn: apiC.complaints, enabled: careOn });
+  const reminders = useQuery({ queryKey: ["reminders"], queryFn: apiC.reminders, enabled: careOn });
+
+  if (me.isLoading) return <Loading />;
+  if (!allowed) return <NoAccess need={tr("View reports")} person={me.data?.user.name} role={me.data?.role.name} />;
+
+  const prevRange = kept.data?.prev ?? sales.data?.prev; const prev = prevRange ? rangeShort(prevRange, tr) : tr("the dates before");
+  const wholeMonth = !/\d/.test(rangeShort(range, tr)); const name = wholeMonth ? `${rangeShort(range, tr)} ${to.slice(0, 4)}` : rangeLong(range, tr);
+  const s = sales.data; const j = jobs.data;
+  const pct = s && s.prev.billedPaise > 0 ? ((s.billedPaise - s.prev.billedPaise) / s.prev.billedPaise) * 100 : null;
+  const more = (n: number) => (n === 0 ? tr("Same as {a}", { a: prev }) : n > 0 ? tr("{a} more than {b}", { a: n, b: prev }) : tr("{a} less than {b}", { a: -n, b: prev }));
+  const inRange = (d: unknown) => { const x = new Date(String(d)).getTime(); return x >= Date.parse(`${from}T00:00:00+05:30`) && x <= Date.parse(`${to}T23:59:59+05:30`); };
+  const care: Care = {};
+  if (reviews.data) care.rating = { avg: reviews.data.tiles.avg ?? null, count: reviews.data.tiles.received ?? 0 };
+  if (complaints.data) { const mine = (complaints.data.rows as { status: string; createdAt: string }[]).filter((c) => inRange(c.createdAt)); care.complaints = { total: mine.length, open: mine.filter((c) => c.status !== "Resolved").length }; }
+  if (reminders.data) care.due = (reminders.data.tiles.overdue ?? 0) + (reminders.data.tiles.week ?? 0);
+
+  const wanted = [[see.profit, kept], [see.low, low], [see.sales, sales], [see.udhaar, ageing], [see.jobs, jobs], [see.stock, stock], [see.customers, customers]] as const;
+  // a file with a part missing would look complete, so wait until everything this person may see is here
+  const ready = wanted.every(([on, q]) => !on || !!q.data);
+  const data: ReportData = {
+    kept: see.profit ? kept.data : undefined, low: see.low ? low.data?.rows : undefined, sales: see.sales ? s : undefined, ageing: see.udhaar ? ageing.data : undefined,
+    jobs: see.jobs ? j : undefined, stock: see.stock ? stock.data : undefined, customers: see.customers ? customers.data : undefined,
+  };
+  const nav = NAV.filter(([k]) => see[k]);
+  return (
+    <div className="mx-auto flex w-full max-w-[1360px] flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1"><h1 className="font-heading text-[32px] font-bold leading-tight tracking-[-0.025em]!">{tr("Reports")}</h1><p className="text-[15px] text-ink-2">{tr("{a}, compared with {b}", { a: rangeLong(range, tr), b: prev })}</p></div>
+        <div className="flex flex-wrap items-start gap-2.5">
+          <PeriodMenu value={key} range={range} name={name} onPick={(k, r) => { setKey(k); setRange(r); }} />
+          <DownloadMenu disabled={!ready} book={() => reportBook(data, range, me.data?.garage.name ?? "", tr)} />
+        </div>
       </div>
-      <p className="rounded-xl bg-sunken px-4 py-2.5 text-sm text-ink-2">{noMoney ? tr("You are signed in as {a}. You can open the daily reports. Money reports are for the Owner and Accountant.", { a: me.data?.role.name }) : tr("Reports are built from your bills, payments and expenses. Figures are as of {a}.", { a: today })}</p>
-      {GROUPS.map((g) => (
-        <section key={g.name} aria-label={tr(g.name)} className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-baseline gap-3"><h2 className="font-sans text-[17px] font-[650]">{tr(g.name)}</h2><span className="text-[13px] text-ink-2">{tr(g.blurb)}</span></div>
-          <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))]">
-            {g.cards.map((c) => {
-              // profit is locked to the owner role on the server too, whatever permissions a role holds
-              const can = hasPerm(perms, c.need) && (c.key !== "profit" || me.data?.role.key === "owner");
-              return (
-                <div key={c.key} className={`flex flex-col gap-2.5 rounded-2xl border border-line bg-card p-[18px] ${can ? "" : "opacity-60"}`}>
-                  <h3 className="font-sans text-base font-[650]">{tr(c.name)}</h3>
-                  <p className="text-sm leading-normal text-ink-2">{tr(c.desc)}</p>
-                  <div className="flex flex-wrap items-center gap-1.5"><span className="text-xs font-semibold text-muted">{tr("Who can open")}</span>{c.who.map((w) => <span key={w} className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${WHO_CHIP[w]}`}>{tr(w)}</span>)}</div>
-                  {can && c.href ? <Link href={c.href} className="mt-auto inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-[18px] text-[15px] font-semibold text-white hover:bg-accent-dark">{tr("Open report")}</Link>
-                    : <span className="mt-auto inline-flex items-center gap-1.5 text-[13px] text-muted"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg>{tr("Not available for your role")}</span>}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-      <span className="text-[13px] text-ink-2">{tr("Mechanics do not see reports. The Owner can change who sees what on the Roles page. Money figures are hidden by the server for roles without money access.")}</span>
+      <nav aria-label={tr("Parts of this page")} className="sticky top-0 z-20 -mx-1 flex gap-2 overflow-x-auto bg-paper px-1 py-2 print:hidden">
+        {nav.map(([k, l]) => <a key={k} href={`#${k}`} className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line-strong bg-card px-4 text-[15px] font-semibold hover:bg-sunken">{tr(l)}</a>)}
+      </nav>
+
+      {see.profit && <Load q={kept} what={tr("the profit figures")}>{(p) => <KeptHero p={p} title={{ month: wholeMonth, name: rangeShort(range, tr) }} />}</Load>}
+
+      {(see.sales ? s : j) && (
+        <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-4">
+          {s && see.sales ? <>
+            <Tile k={tr("Billed, with GST")} v={formatPaise(s.billedPaise)} note={pct === null ? undefined : Math.abs(pct) < 0.05 ? tr("Same as {a}", { a: prev }) : pct > 0 ? tr("{a} more than {b}", { a: `${pct.toFixed(1)}%`, b: prev }) : tr("{a} less than {b}", { a: `${(-pct).toFixed(1)}%`, b: prev })} tone={pct !== null && pct <= -0.05 ? "bad" : "good"} />
+            <Tile k={tr("Money received")} v={formatPaise(s.collectedPaise)} note={tr("Bills of these dates and older ones")} />
+            <Tile k={tr("Given on udhaar")} v={formatPaise(s.unpaidPaise)} note={s.billedPaise > 0 ? tr("{a}% of what you billed", { a: share(s.unpaidPaise, s.billedPaise) }) : undefined} tone={s.unpaidPaise > 0 ? "bad" : undefined} />
+            {j && <Tile k={tr("Jobs done")} v={j.done} note={more(j.done - j.prevDone)} tone={j.done >= j.prevDone ? "good" : "bad"} />}
+          </> : j && <>
+            <Tile k={tr("Jobs done")} v={j.done} note={more(j.done - j.prevDone)} tone={j.done >= j.prevDone ? "good" : "bad"} />
+            <Tile k={tr("Open right now")} v={j.open} note={tr("{a} waiting for a bill", { a: j.openByStatus.find((o) => o.status === "ready")?.jobs ?? 0 })} />
+            <Tile k={tr("Average full job")} v={j.full ? dur(j.avgFullDays, j.avgFullMins, tr) : "—"} note={tr("From check-in to handover")} />
+            {stock.data && <Tile k={tr("Parts running low")} v={stock.data.lowCount} note={tr("{a} finished", { a: stock.data.outCount })} tone={stock.data.outCount ? "bad" : undefined} />}
+          </>}
+        </div>
+      )}
+
+      {see.profit && kept.data && <ProfitSection p={kept.data} low={see.low ? low.data?.rows : undefined} lowPct={15} />}
+      {see.low && low.error && <ErrorState what={tr("the jobs that earned the least")} error={low.error} onRetry={() => low.refetch()} />}
+      {see.sales && <Load q={sales} what={tr("the sales report")}>{(d) => <SalesSection key={`${from}${to}`} s={d} range={range} />}</Load>}
+      {see.udhaar && <Load q={ageing} what={tr("the udhaar list")}>{(d) => <UdhaarSection a={d} live={to === todayIST()} />}</Load>}
+      {see.jobs && <Load q={jobs} what={tr("the jobs report")}>{(d) => <JobsSection j={d} range={range} />}</Load>}
+      {see.stock && <Load q={stock} what={tr("the stock report")}>{(d) => <StockSection s={d} />}</Load>}
+      {see.customers && <Load q={customers} what={tr("the customer report")}>{(d) => <CustomersSection c={d} care={care} />}</Load>}
     </div>
   );
 }

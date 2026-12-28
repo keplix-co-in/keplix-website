@@ -148,3 +148,6 @@ aside::-webkit-scrollbar, nav::-webkit-scrollbar { display: none; }
 @keyframes kx-pop { from { transform: scale(0.2) rotate(-90deg); } }
 @keyframes kx-blink { 50% { box-shadow: 0 0 0 4px rgb(194 65 12 / 0.18); } }
 @keyframes kx-shake { 25%, 75% { transform: translateX(-7px); } 50% { transform: translateX(7px); } }
+
+/* Edge draws its own eye in password boxes; ours is there already */
+.kx-pw::-ms-reveal, .kx-pw::-ms-clear { display: none; }

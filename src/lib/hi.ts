@@ -12,6 +12,8 @@ import { HI_SETUP } from "./hiSetup";
 import { HI_SERVER } from "@/lib/hiServer";
 import { HI_REST } from "./hiRest";
 import { HI_ERRORS } from "./hiErrors";
+import { HI_REPORTS } from "./hiReports";
+import { HI_EXPORT } from "./hiExport";
 /** Hindi wording, keyed by the English text on screen. Everyday Hindi; job card, bill, UPI stay as garages say them. */
 const HI_BASE: Record<string, string> = {
   "Work": "काम",
@@ -256,4 +258,4 @@ const HI_BASE: Record<string, string> = {
   "Tell the customer it is ready": "ग्राहक को बताएँ कि गाड़ी तैयार है",
 };
 
-export const HI: Record<string, string> = { ...HI_ERRORS, ...HI_LISTS, ...HI_BILLS, ...HI_JOBS, ...HI_APP1, ...HI_APP2, ...HI_APP3, ...HI_APP4, ...HI_BASE, ...HI_FIXES, ...HI_HISAB, ...HI_PLANS, ...HI_SETUP, ...HI_REST, ...HI_SERVER };
+export const HI: Record<string, string> = { ...HI_ERRORS, ...HI_LISTS, ...HI_BILLS, ...HI_JOBS, ...HI_APP1, ...HI_APP2, ...HI_APP3, ...HI_APP4, ...HI_BASE, ...HI_FIXES, ...HI_HISAB, ...HI_PLANS, ...HI_SETUP, ...HI_REST, ...HI_REPORTS, ...HI_EXPORT, ...HI_SERVER };

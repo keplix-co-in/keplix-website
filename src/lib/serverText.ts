@@ -13,6 +13,7 @@ export const SERVER_PATTERNS = [
   tk("Your free trial or plan has ended. Choose a plan to add new work. Your saved records are safe."), tk("This is not in your plan. It comes with the Workshop Pro plan."),
   tk("For J-{a}"), tk("sent {a} h ago"), tk("by {a}"), tk("By {a}"),
   tk("Due in {a} days"), tk("Overdue {a} days"), tk("Every {a} months or {b} km"), tk("last {a}"), tk("now {a} km"), tk("Not visited in {a} months"),
+  tk("This file is for GSTIN {a}, not for your garage"), tk("Only a garage on Regular GST can claim GST on purchases"),
 ];
 /** Whole texts the server sends as they are. Listed here so the Hindi test finds a missing one. */
 export const SERVER_TEXTS = [
