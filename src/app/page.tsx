@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { SiteFrame } from "@/components/site/Frame";
 import { Home } from "@/components/site/Home";
-import { ADDRESS, COMPANY, SITE, SITE_PLANS, SUPPORT_EMAIL } from "@/lib/site";
+import { ADDRESS, COMPANY, SHARE_IMAGE, SITE, SITE_PLANS, SUPPORT_EMAIL } from "@/lib/site";
 
-const title = "KEPLIX: garage software for job cards, GST bills and UPI";
-const description = "Run your garage from your phone: job cards, estimates customers approve on WhatsApp, GST bills, UPI payments and dues. English and Hindi. 30 days free.";
+const title = "Garage management software for GST bills, job cards | KEPLIX";
+const description = "Garage management software for car and bike workshops in India: job cards, WhatsApp estimates, GST bills, UPI and dues, on your phone. 30 days free.";
 export const metadata: Metadata = {
   title: { absolute: title }, description, robots: { index: true, follow: true }, alternates: { canonical: "/" },
-  openGraph: { type: "website", siteName: "KEPLIX", title, description, url: "/" },
+  openGraph: { type: "website", siteName: "KEPLIX", title, description, url: "/", images: SHARE_IMAGE },
 };
 
 const LD = {

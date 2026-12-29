@@ -123,3 +123,16 @@ it("search engines may see only the public pages", () => {
   expect(rule.allow).toContain("/$"); expect(rule.allow).toContain("/terms$");
   expect([rule.allow].flat().some((a) => a?.startsWith("/app") || a?.startsWith("/pay"))).toBe(false);
 });
+
+it("sitemap: the guides list carries the date of its newest guide", () => {
+  const map = new Map(sitemap().map((x) => [new URL(x.url).pathname, x.lastModified as string | undefined]));
+  const posts = [...map].filter(([p]) => p.startsWith("/blog/")).map(([, d]) => String(d)).sort();
+  expect(map.get("/blog")).toBe(posts.at(-1));
+  expect(map.get("/")).toBeUndefined(); // no made-up dates
+});
+
+it("home: says it is for bikes too, and is honest about what is free", () => {
+  const { container } = render(<HomePage />);
+  expect(container.textContent).toContain("Does it work for a bike or two-wheeler garage?");
+  expect(container.textContent).toContain("free for 30 days with everything included, then you pick a paid plan");
+});

@@ -30,7 +30,7 @@ function Hero() {
           Run your garage from your phone
         </h1>
         <p style={{ fontSize: "clamp(18px,1.5vw,20px)", lineHeight: 1.5, margin: "12px 0 24px", maxWidth: "52ch" }}>
-          Job cards, estimates on WhatsApp, GST bills and UPI payments for Indian garages.
+          Garage management software for Indian car and bike workshops: job cards, estimates on WhatsApp, GST bills and UPI payments.
         </p>
         <Link className="b bw" href="/signup" style={{ display: "inline-flex", alignItems: "center", minHeight: "52px", boxSizing: "border-box", padding: "6px 24px", borderRadius: "8px", fontFamily: "var(--kx-head)", fontWeight: 650, lineHeight: 1.2, textDecoration: "none", textAlign: "center", background: "#fff", color: "#9d0c24", border: "2px solid #fff", minWidth: "220px", justifyContent: "center", fontSize: "20px" }}>
           Start free
@@ -255,7 +255,7 @@ function PromiseRow() {
           One place for the whole garage
         </h2>
         <p style={{ fontSize: "18px", lineHeight: 1.55, margin: "12px auto 0", maxWidth: "50ch" }}>
-          From the car coming in to the money in your bank. It works for every kind of workshop.
+          Job card software, garage billing and parts stock in one app, for a car workshop or a two-wheeler service centre.
         </p>
         <ul className="sh" style={{ display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: "18px 8px", margin: "28px 0" }}>
           <li style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px", fontWeight: 600, fontSize: "17px", lineHeight: 1.3 }}>
@@ -789,6 +789,32 @@ function Questions() {
             Questions garages ask
           </h2>
           <div>
+            <details style={{ borderBottom: "1px solid #e5dfe0" }}>
+              <summary style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px", minHeight: "60px", fontFamily: "var(--kx-head)", fontWeight: 650, fontSize: "20px", lineHeight: 1.3, padding: "6px 0" }}>
+                Does it work for a bike or two-wheeler garage?
+                <span className="pl" style={{ display: "inline-flex", color: "#c8102e" }}>
+                  <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none" }}>
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </span>
+              </summary>
+              <p style={{ fontSize: "17px", lineHeight: 1.6, padding: "0 40px 20px 0", maxWidth: "66ch" }}>
+                Yes. Bikes, scooters and cars use the same job card, estimate and GST bill. A bike service centre, a car workshop and a multi-brand garage can all run on it.
+              </p>
+            </details>
+            <details style={{ borderBottom: "1px solid #e5dfe0" }}>
+              <summary style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px", minHeight: "60px", fontFamily: "var(--kx-head)", fontWeight: 650, fontSize: "20px", lineHeight: 1.3, padding: "6px 0" }}>
+                Is there free garage software here?
+                <span className="pl" style={{ display: "inline-flex", color: "#c8102e" }}>
+                  <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none" }}>
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </span>
+              </summary>
+              <p style={{ fontSize: "17px", lineHeight: 1.6, padding: "0 40px 20px 0", maxWidth: "66ch" }}>
+                KEPLIX is free for 30 days with everything included, then you pick a paid plan. The garage bill maker on this site is always free and needs no account.
+              </p>
+            </details>
             <details style={{ borderBottom: "1px solid #e5dfe0" }}>
               <summary style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "16px", minHeight: "60px", fontFamily: "var(--kx-head)", fontWeight: 650, fontSize: "20px", lineHeight: 1.3, padding: "6px 0" }}>
                 Does KEPLIX take a cut of my payments?

@@ -2,6 +2,9 @@
 export const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://keplix.co.in").replace(/\/$/, "");
 export const PUBLIC_PAGES = ["/", "/help", "/terms", "/privacy"] as const;
 
+/** The picture WhatsApp, Facebook and LinkedIn show when a public page is shared. */
+export const SHARE_IMAGE = [{ url: "/share.png", width: 1200, height: 630, alt: "KEPLIX: run your garage from your phone" }];
+
 export const COMPANY = "Keplix Private Limited";
 export const ADDRESS = "9/2659, Kailash Nagar, Gandhi Nagar, Delhi 110031";
 export const SUPPORT_EMAIL = "support@keplix.co.in";
