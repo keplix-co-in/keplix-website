@@ -46,14 +46,19 @@
 
 /* The opening page (the "Opening timer" board) and the "page not found" page. */
 .kx-site.op{background:#c8102e;color:#fff;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;overflow-x:clip}
+/* The space beside a scrollbar takes the page's colour, not the app's cream. */
+html:has(.kx-frame){background:#fff}html:has(.kx-site.op){background:#c8102e}
 .kx-site.op .oc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;width:100%;max-width:1000px;margin:0 auto;padding:32px 16px}
 .kx-site.op .om{font:800 clamp(56px,12vw,150px)/.86 var(--kx-head);font-stretch:125%;letter-spacing:-.03em;padding-top:.1em}
 .kx-site.op h1{font:700 clamp(26px,3.4vw,44px)/1.08 var(--kx-head);font-stretch:108%;letter-spacing:-.02em;margin-top:16px;text-wrap:balance}
 .kx-site.op .os{font-size:clamp(17px,1.5vw,20px);line-height:1.5;margin-top:12px;max-width:52ch;text-wrap:balance}
 .kx-site.op a{color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:4px;display:inline-flex;align-items:center;min-height:44px}
-.kx-site.op .ot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.6vw,18px);width:100%;max-width:620px;margin:28px 0 12px}
-.kx-site.op .on{background:#fff;color:#1c1c1c;border-radius:10px;font:750 clamp(34px,8.5vw,76px)/1.35 var(--kx-head);font-variant-numeric:tabular-nums}
-.kx-site.op .ol{font-size:clamp(15px,1.5vw,18px);font-weight:600;margin-top:6px}
+.kx-site .ot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.6vw,18px);width:100%;max-width:620px;margin:28px 0 12px}
+.kx-site .on{background:#fff;color:#1c1c1c;border-radius:10px;font:750 clamp(34px,8.5vw,76px)/1.35 var(--kx-head);font-variant-numeric:tabular-nums}
+.kx-site .ol{font-size:clamp(15px,1.5vw,18px);font-weight:600;margin-top:6px}
+/* Short laptop screens: smaller name and street, so the car and the road are on the first screen. */
+@media (min-width:821px) and (max-height:860px){.kx-site .hr{min-height:min(100svh,54vw)!important}.kx-site .hw{font-size:min(14vw,19vh)!important}.kx-site .hr .ot{margin-top:0}.kx-site.op .om{font-size:min(12vw,17vh)}.kx-site .rd{height:clamp(150px,27vh,350px)}.kx-site.op .oc{padding:20px 16px 12px}.kx-site.op .ot{margin:16px 0 6px}.kx-site .on{font-size:clamp(34px,8vh,76px)}.kx-site .rd .cr{width:min(23vw,34vh);margin-left:calc(min(23vw,34vh)/-2)}.kx-site .rd .fau{width:min(11vw,16vh)}}
+@media (min-width:821px) and (max-height:680px){.kx-site.op .os{margin-top:4px}.kx-site.op h1{margin-top:10px;font-size:32px}.kx-site.op .oc{padding:12px 16px 4px}}
 .kx-site.nf{padding:clamp(40px,7vw,96px) clamp(16px,4vw,32px);max-width:760px;margin:0 auto;min-height:44vh}
 .kx-site.nf h1{font:750 clamp(34px,5vw,60px)/1.05 var(--kx-head);letter-spacing:-.02em;text-wrap:balance}
 .kx-site.nf p{font-size:19px;line-height:1.5;margin-top:14px}

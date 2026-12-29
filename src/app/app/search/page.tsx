@@ -1,4 +1,5 @@
 "use client";
+import { fuelText } from "@/lib/fuel";
 import { useT, tk } from "@/lib/i18n";
 import Link from "next/link";
 import { showPhone } from "@/lib/phone";
@@ -70,7 +71,7 @@ function SearchInner() {
               {d.vehicles.map((v) => (
                 <Result key={v.id} to={sees ? `/app/customers/${v.customerId}` : null} data-result className={ROW}>
                   <Plate plate={v.plate} size="sm" />
-                  <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-[15px] font-[650]">{carName(v)}{v.fuel ? ` · ${v.fuel}` : ""}</span><span className="truncate text-[13px] text-muted">{[v.customerName, v.lastJob ? (v.lastJob.status === "delivered" ? "delivered" : v.lastJob.status === "ready" ? "ready for pickup" : "in the garage") : "no visit yet"].filter(Boolean).join(" · ")}</span></span>
+                  <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-[15px] font-[650]">{carName(v)}{v.fuel ? ` · ${fuelText(v.fuel)}` : ""}</span><span className="truncate text-[13px] text-muted">{[v.customerName, v.lastJob ? (v.lastJob.status === "delivered" ? "delivered" : v.lastJob.status === "ready" ? "ready for pickup" : "in the garage") : "no visit yet"].filter(Boolean).join(" · ")}</span></span>
                   {sees && chev}
                 </Result>
               ))}

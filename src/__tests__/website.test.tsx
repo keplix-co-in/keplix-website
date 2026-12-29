@@ -5,6 +5,9 @@ import { afterEach, expect, it, vi } from "vitest";
 
 const token = vi.hoisted(() => ({ value: null as string | null }));
 vi.mock("@/lib/session", () => ({ getToken: async () => token.value }));
+// The open site; how the home page looks before the opening is in homeBeforeOpening.test.tsx.
+vi.mock("next/server", () => ({ connection: async () => {} }));
+vi.stubEnv("LAUNCH_GATE", "off");
 import HomePage from "@/app/page";
 import Terms from "@/app/terms/page";
 import Privacy from "@/app/privacy/page";
@@ -17,8 +20,8 @@ import nextConfig from "../../next.config";
 
 afterEach(() => { cleanup(); token.value = null; });
 
-it("home: one heading, both paid plans, the dealership plan is only announced", () => {
-  const { container } = render(<HomePage />);
+it("home: one heading, both paid plans, the dealership plan is only announced", async () => {
+  const { container } = render(await HomePage());
   expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["Run your garage from your phone"]);
   for (const p of SITE_PLANS) {
     expect(container.textContent).toContain(p.name);
@@ -32,8 +35,8 @@ it("home: one heading, both paid plans, the dealership plan is only announced", 
   expect(container.textContent).not.toMatch(/Garage OS|\{\{/);
 });
 
-it("home: no menu at the top, every footer link goes to a page or a part that exists", () => {
-  const { container } = render(<HomePage />);
+it("home: no menu at the top, every footer link goes to a page or a part that exists", async () => {
+  const { container } = render(await HomePage());
   expect(container.querySelector("header, nav")).toBeNull();
   const foot = within(screen.getByRole("contentinfo")).getAllByRole("link").map((a) => a.getAttribute("href")!);
   for (const part of foot.filter((h) => h.startsWith("/#"))) expect(container.querySelector(part.slice(1)), part).toBeTruthy();
@@ -45,12 +48,12 @@ it("home: no menu at the top, every footer link goes to a page or a part that ex
 
 it("home: someone signed in gets Open app and is not sent away", async () => {
   token.value = "t";
-  render(<HomePage />);
+  render(await HomePage());
   await waitFor(() => expect(screen.getByRole("link", { name: "Open app" }).getAttribute("href")).toBe("/app"));
 });
 
-it("home: the moving street can be paused", () => {
-  const { container } = render(<HomePage />);
+it("home: the moving street can be paused", async () => {
+  const { container } = render(await HomePage());
   const road = container.querySelector(".rd")!;
   expect(road.getAttribute("data-mv")).toBe("on");
   fireEvent.click(screen.getByRole("button", { name: "Pause" }));
@@ -79,12 +82,12 @@ it("home: the sample phone works", () => {
   expect([v().k0, v().kL0]).toEqual([0, true]);
 });
 
-it("home: the tour moves by itself in view and stops for good at a touch", () => {
+it("home: the tour moves by itself in view and stops for good at a touch", async () => {
   vi.useFakeTimers();
   let seen: (e: { isIntersecting: boolean }[]) => void = () => {};
   vi.stubGlobal("IntersectionObserver", class { constructor(f: typeof seen) { seen = f; } observe() {} disconnect() {} });
   try {
-    const { container } = render(<HomePage />);
+    const { container } = render(await HomePage());
     const on = () => [...container.querySelectorAll('#app [aria-pressed="true"], #app [aria-selected="true"]')].map((b) => b.textContent)[0];
     const first = on();
     act(() => { vi.advanceTimersByTime(7000); });
@@ -124,15 +127,15 @@ it("search engines may see only the public pages", () => {
   expect([rule.allow].flat().some((a) => a?.startsWith("/app") || a?.startsWith("/pay"))).toBe(false);
 });
 
-it("sitemap: the guides list carries the date of its newest guide", () => {
+it("sitemap: the guides list carries the date of its newest guide", async () => {
   const map = new Map(sitemap().map((x) => [new URL(x.url).pathname, x.lastModified as string | undefined]));
   const posts = [...map].filter(([p]) => p.startsWith("/blog/")).map(([, d]) => String(d)).sort();
   expect(map.get("/blog")).toBe(posts.at(-1));
   expect(map.get("/")).toBeUndefined(); // no made-up dates
 });
 
-it("home: says it is for bikes too, and is honest about what is free", () => {
-  const { container } = render(<HomePage />);
+it("home: says it is for bikes too, and is honest about what is free", async () => {
+  const { container } = render(await HomePage());
   expect(container.textContent).toContain("Does it work for a bike or two-wheeler garage?");
   expect(container.textContent).toContain("free for 30 days with everything included, then you pick a paid plan");
 });

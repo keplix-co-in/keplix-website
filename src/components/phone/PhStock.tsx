@@ -10,11 +10,11 @@ import { formatPaise } from "@/lib/money";
 import { PH_CHIP, PhChip, PhDenied, PhEmpty, PhSearch } from "./index";
 
 /** Ph-Stock: search, All / Low or out, one card per part. Prices only for roles that see them. */
-export function PhStock() {
+export function PhStock({ startLow = false }: { startLow?: boolean } = {}) {
   const tr = useT();
   const can = useCan(); const allowed = can("stock.view");
   const locked = useLocked("stock");
-  const [q, setQ] = useState(""); const [low, setLow] = useState(false);
+  const [q, setQ] = useState(""); const [low, setLow] = useState(startLow);
   const list = useQuery({ queryKey: ["parts", q, low], queryFn: () => api.parts({ q: q || undefined, low: low ? "1" : undefined }), enabled: allowed });
   const all = useQuery({ queryKey: ["parts", "", false], queryFn: () => api.parts({}), enabled: allowed });
   if (!allowed) return <PhDenied text={tr("Stock is not available to your role. Ask the owner if you need it. Roles are set in Staff and roles.")} />;

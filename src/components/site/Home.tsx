@@ -1,29 +1,36 @@
 import Link from "next/link";
+import { OPENS_TEXT } from "@/lib/launch";
 import { AppTour } from "./AppTour";
+import { LaunchTimer } from "./LaunchTimer";
 import { LoginLink } from "./LoginLink";
 import { Street } from "./Street";
 
-/** The one page of the website. The home page design is the "Main" board on the design canvas; keep the two the same. */
-export function Home() {
+/**
+ * The one page of the website. The home page design is the "Main" board on the design canvas; keep the two the same.
+ * `closedAt` is the server's clock while the site is not open yet: the time left then stands in place of the sign-up buttons, which
+ * would lead to a closed page.
+ */
+export function Home({ closedAt }: { closedAt?: number }) {
+  const closed = closedAt !== undefined;
   return (
     <main className="kx-site" style={{ overflowX: "clip" }}>
-      <Hero />
+      <Hero closedAt={closedAt} />
       <PromiseRow />
       <Story />
       <AppTour />
-      <Doors />
-      <Plans />
+      <Doors closed={closed} />
+      <Plans closed={closed} />
       <Questions />
-      <Closing />
+      <Closing closed={closed} />
     </main>
   );
 }
 
-function Hero() {
+function Hero({ closedAt }: { closedAt?: number }) {
   return (
-    <section style={{ background: "#c8102e", color: "#fff", overflowX: "clip", minHeight: "clamp(620px,54vw,800px)", display: "flex", flexDirection: "column" }}>
+    <section className="hr" style={{ background: "#c8102e", color: "#fff", overflowX: "clip", minHeight: "clamp(620px,54vw,800px)", display: "flex", flexDirection: "column" }}>
       <div style={{ width: "100%", maxWidth: "1200px", margin: "0 auto", paddingLeft: "clamp(16px,4vw,32px)", paddingRight: "clamp(16px,4vw,32px)", boxSizing: "border-box", flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", paddingTop: "32px", paddingBottom: "20px" }}>
-        <div style={{ fontFamily: "var(--kx-head)", fontWeight: 800, fontStretch: "125%", fontSize: "clamp(66px,14vw,190px)", lineHeight: 0.86, letterSpacing: "-.03em", paddingTop: ".1em" }}>
+        <div className="hw" style={{ fontFamily: "var(--kx-head)", fontWeight: 800, fontStretch: "125%", fontSize: "clamp(66px,14vw,190px)", lineHeight: 0.86, letterSpacing: "-.03em", paddingTop: ".1em" }}>
           KEPLIX
         </div>
         <h1 style={{ fontFamily: "var(--kx-head)", fontWeight: 700, fontStretch: "108%", lineHeight: 1.02, letterSpacing: "-.02em", textWrap: "balance", fontSize: "clamp(28px,3.4vw,46px)", marginTop: "14px" }}>
@@ -32,13 +39,22 @@ function Hero() {
         <p style={{ fontSize: "clamp(18px,1.5vw,20px)", lineHeight: 1.5, margin: "12px 0 24px", maxWidth: "52ch" }}>
           Garage management software for Indian car and bike workshops: job cards, estimates on WhatsApp, GST bills and UPI payments.
         </p>
-        <Link className="b bw" href="/signup" style={{ display: "inline-flex", alignItems: "center", minHeight: "52px", boxSizing: "border-box", padding: "6px 24px", borderRadius: "8px", fontFamily: "var(--kx-head)", fontWeight: 650, lineHeight: 1.2, textDecoration: "none", textAlign: "center", background: "#fff", color: "#9d0c24", border: "2px solid #fff", minWidth: "220px", justifyContent: "center", fontSize: "20px" }}>
-          Start free
-        </Link>
-        <p style={{ fontSize: "17px", marginTop: "10px" }}>
-          {"Already use it? "}
-          <LoginLink />
-        </p>
+        {closedAt !== undefined ? (
+          <>
+            <LaunchTimer serverNow={closedAt} />
+            <p style={{ fontSize: "20px", fontWeight: 600, lineHeight: 1.4, textWrap: "balance" }}>Opens on {OPENS_TEXT}</p>
+          </>
+        ) : (
+          <>
+            <Link className="b bw" href="/signup" style={{ display: "inline-flex", alignItems: "center", minHeight: "52px", boxSizing: "border-box", padding: "6px 24px", borderRadius: "8px", fontFamily: "var(--kx-head)", fontWeight: 650, lineHeight: 1.2, textDecoration: "none", textAlign: "center", background: "#fff", color: "#9d0c24", border: "2px solid #fff", minWidth: "220px", justifyContent: "center", fontSize: "20px" }}>
+              Start free
+            </Link>
+            <p style={{ fontSize: "17px", marginTop: "10px" }}>
+              {"Already use it? "}
+              <LoginLink />
+            </p>
+          </>
+        )}
       </div>
       <Street />
     </section>
@@ -236,7 +252,7 @@ function Story() {
   );
 }
 
-function Doors() {
+function Doors({ closed }: { closed: boolean }) {
   return (
     <section style={{ padding: "clamp(44px,5.5vw,76px) 0" }}>
       <div style={{ width: "100%", maxWidth: "1200px", margin: "0 auto", paddingLeft: "clamp(16px,4vw,32px)", paddingRight: "clamp(16px,4vw,32px)", boxSizing: "border-box" }}>
@@ -251,11 +267,13 @@ function Doors() {
                 A garage
               </h2>
               <p style={{ fontSize: "18px", lineHeight: 1.55, maxWidth: "62ch", margin: "8px 0 18px" }}>
-                Open now. Free for 30 days, and you can send your first estimate today.
+                {closed ? `Opens on ${OPENS_TEXT}. Free for your first 30 days.` : "Open now. Free for 30 days, and you can send your first estimate today."}
               </p>
-              <Link className="b br" href="/signup" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: "52px", boxSizing: "border-box", padding: "6px 24px", borderRadius: "8px", fontFamily: "var(--kx-head)", fontWeight: 650, fontSize: "19px", lineHeight: 1.2, textDecoration: "none", textAlign: "center", background: "#c8102e", color: "#fff", border: "2px solid transparent" }}>
-                Open my garage
-              </Link>
+              {!closed && (
+                <Link className="b br" href="/signup" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: "52px", boxSizing: "border-box", padding: "6px 24px", borderRadius: "8px", fontFamily: "var(--kx-head)", fontWeight: 650, fontSize: "19px", lineHeight: 1.2, textDecoration: "none", textAlign: "center", background: "#c8102e", color: "#fff", border: "2px solid transparent" }}>
+                  Open my garage
+                </Link>
+              )}
             </div>
           </div>
           <div style={{ border: "3px solid #1c1c1c", background: "repeating-linear-gradient(180deg,#d9d3d4 0 17px,#b9b1b3 17px 20px)", display: "grid", placeItems: "center", padding: "18px", boxSizing: "border-box" }}>
@@ -277,7 +295,7 @@ function Doors() {
   );
 }
 
-function Plans() {
+function Plans({ closed }: { closed: boolean }) {
   return (
     <section id="plans" style={{ padding: "clamp(44px,5.5vw,76px) 0" }}>
       <div style={{ width: "100%", maxWidth: "1200px", margin: "0 auto", paddingLeft: "clamp(16px,4vw,32px)", paddingRight: "clamp(16px,4vw,32px)", boxSizing: "border-box" }}>
@@ -291,9 +309,11 @@ function Plans() {
           <p style={{ fontSize: "19px", lineHeight: 1.5, maxWidth: "52ch" }}>
             For your first 30 days you get everything in Workshop Pro. We do not ask for any payment to start.
           </p>
-          <Link className="b bw" href="/signup" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: "52px", boxSizing: "border-box", padding: "6px 24px", borderRadius: "8px", fontFamily: "var(--kx-head)", fontWeight: 650, fontSize: "19px", lineHeight: 1.2, textDecoration: "none", textAlign: "center", background: "#fff", color: "#9d0c24", border: "2px solid #fff" }}>
-            Start my 30 days
-          </Link>
+          {closed ? <p style={{ fontWeight: 600, fontSize: "19px", lineHeight: 1.3 }}>From 1 January 2027</p> : (
+            <Link className="b bw" href="/signup" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: "52px", boxSizing: "border-box", padding: "6px 24px", borderRadius: "8px", fontFamily: "var(--kx-head)", fontWeight: 650, fontSize: "19px", lineHeight: 1.2, textDecoration: "none", textAlign: "center", background: "#fff", color: "#9d0c24", border: "2px solid #fff" }}>
+              Start my 30 days
+            </Link>
+          )}
         </div>
         <div style={{ overflowX: "auto", position: "relative" }}>
           <table className="pt fit" style={{ width: "100%", minWidth: "0px" }}>
@@ -698,7 +718,7 @@ function Questions() {
   );
 }
 
-function Closing() {
+function Closing({ closed }: { closed: boolean }) {
   return (
     <section style={{ background: "#c8102e", color: "#fff", padding: "clamp(40px,5vw,64px) 0" }}>
       <div style={{ width: "100%", maxWidth: "1200px", margin: "0 auto", paddingLeft: "clamp(16px,4vw,32px)", paddingRight: "clamp(16px,4vw,32px)", boxSizing: "border-box", textAlign: "center" }}>
@@ -706,11 +726,13 @@ function Closing() {
           Put the next car that comes in on KEPLIX
         </h2>
         <p style={{ fontSize: "18px", lineHeight: 1.5, margin: "10px auto 24px", maxWidth: "52ch" }}>
-          Sign up with your phone, add the number plate, and send your first estimate today.
+          {closed ? `KEPLIX opens on ${OPENS_TEXT}. Your first 30 days are free.` : "Sign up with your phone, add the number plate, and send your first estimate today."}
         </p>
-        <Link className="b bw" href="/signup" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: "52px", boxSizing: "border-box", padding: "6px 24px", borderRadius: "8px", fontFamily: "var(--kx-head)", fontWeight: 650, fontSize: "19px", lineHeight: 1.2, textDecoration: "none", textAlign: "center", background: "#fff", color: "#9d0c24", border: "2px solid #fff" }}>
-          Start free
-        </Link>
+        {!closed && (
+          <Link className="b bw" href="/signup" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: "52px", boxSizing: "border-box", padding: "6px 24px", borderRadius: "8px", fontFamily: "var(--kx-head)", fontWeight: 650, fontSize: "19px", lineHeight: 1.2, textDecoration: "none", textAlign: "center", background: "#fff", color: "#9d0c24", border: "2px solid #fff" }}>
+            Start free
+          </Link>
+        )}
       </div>
     </section>
   );

@@ -4,9 +4,10 @@ import { Providers } from "@/lib/query";
 import { SelectNumbers } from "@/components/SelectNumbers";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
-const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
+// Not preloaded: the public website uses its own two fonts, and these would hold them up.
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap", preload: false });
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap", preload: false });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap", preload: false });
 
 const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://keplix.co.in";
 

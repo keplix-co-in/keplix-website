@@ -7,28 +7,33 @@ import { api } from "@/lib/api";
 import { useCan } from "@/hooks/useMe";
 import { Plate, carName, jobNo } from "@/components/work";
 import { formatPaise } from "@/lib/money";
+import { stageFromKey, stageOf } from "@/lib/stages";
 import { PH_CARD, PhChip, PhDenied, PhEmpty, PhFilters, PhSearch, PhTitle, type PH_CHIP } from "./index";
 
 /** Ph-MyJobs: "Jobs" for the counter, "My jobs" for mechanics. Search by plate, four status filters, one card per car. */
 const LABEL: Record<string, [string, keyof typeof PH_CHIP]> = { received: [tk("Received"), "grey"], inspecting: [tk("Received"), "grey"], estimate_sent: [tk("Waiting"), "amber"], approved: [tk("Approved"), "blue"], in_progress: [tk("In work"), "blue"], qc: [tk("In work"), "blue"], ready: [tk("Ready"), "green"], delivered: [tk("Delivered"), "green"] };
 const FILTER: Record<string, string[]> = { Waiting: ["estimate_sent"], "In work": ["approved", "in_progress", "qc"], Ready: ["ready"] };
 
-export function PhMyJobs() {
+/** A link can open the list already narrowed (Dashboard tiles, notifications): status or stage, the same words the desktop board reads. */
+export function PhMyJobs({ status, stage: stageKey }: { status?: string; stage?: string } = {}) {
   const tr = useT();
   const can = useCan();
   const allowed = can(["jobs.view_all", "jobs.view_own"]);
   const isMech = !can("jobs.view_all") && can("jobs.view_own");
   const q = useQuery({ queryKey: ["jobs", "all"], queryFn: () => api.jobs(), enabled: allowed });
-  const [f, setF] = useState("All"); const [s, setS] = useState("");
+  const [f, setF] = useState(() => Object.keys(FILTER).find((k) => FILTER[k]!.includes(status ?? "")) ?? "All");
+  const [stage, setStage] = useState(() => stageFromKey(stageKey ?? null));
+  const [s, setS] = useState("");
   const open = useMemo(() => (q.data ?? []).filter((j) => j.status !== "delivered" && j.status !== "cancelled"), [q.data]);
-  const list = open.filter((j) => (f === "All" || FILTER[f]?.includes(j.status)) && (!s.trim() || (j.vehicle?.plate ?? "").replace(/\s/g, "").toLowerCase().includes(s.replace(/\s/g, "").toLowerCase())));
+  const list = open.filter((j) => (!stage || stageOf(j) === stage) && (f === "All" || FILTER[f]?.includes(j.status)) && (!s.trim() || (j.vehicle?.plate ?? "").replace(/\s/g, "").toLowerCase().includes(s.replace(/\s/g, "").toLowerCase())));
   if (!allowed) return <PhDenied text={tr("Jobs are for the garage counter and mechanics. Ask the owner if you need it. Roles are set in Staff and roles.")} />;
   return (
     <div className="flex flex-col gap-4">
       <PhTitle title={isMech ? tr("My jobs") : tr("Jobs")} sub={isMech ? open.length === 1 ? tr("1 car is given to you today.") : tr("{a} cars are given to you today.", { a: open.length }) : tr("{a} car{b} in the garage. Tap one to open it.", { a: open.length, b: open.length === 1 ? "" : "s" })} />
       <div className="flex flex-col gap-3.5">
         <PhSearch label={tr("Search by plate")} placeholder={tr("Search by plate, e.g. HR 26")} value={s} onChange={setS} />
-        <PhFilters label={tr("Filter by status")} options={[tk("All"), tk("Waiting"), tk("In work"), tk("Ready")]} value={f} onChange={setF} />
+        <PhFilters label={tr("Filter by status")} options={[tk("All"), tk("Waiting"), tk("In work"), tk("Ready")]} value={f} onChange={(v) => { setF(v); setStage(null); }} />
+        {stage && <div role="status" className="flex items-center justify-between gap-3 text-sm text-ink-2"><span>{tr("Showing only: {a}", { a: tr(stage) })}</span><button type="button" onClick={() => setStage(null)} className="min-h-11 cursor-pointer border-0 bg-transparent font-semibold text-ink underline">{tr("Show all")}</button></div>}
         <div className="flex flex-col gap-2.5">
           {list.map((j) => { const [t, tone] = LABEL[j.status] ?? [tk("Received"), "grey"]; return (
             <Link key={j.id} href={`/app/jobs/${j.id}`} className={`${PH_CARD} min-h-11 !gap-2 !px-3.5 !py-3`}>

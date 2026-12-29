@@ -1,4 +1,5 @@
 "use client";
+import { fuelText } from "@/lib/fuel";
 import { useT } from "@/lib/i18n";
 import Link from "next/link";
 import { use, useState } from "react";
@@ -40,7 +41,7 @@ export default function VehiclePage({ params }: { params: Promise<{ id: string }
   return (
     <Page>
       {d.owner && <Back href={`/app/customers/${d.owner.id}`}>{d.owner.name}</Back>}
-      <TitleBlock title={name} subtitle={[v.fuel && `${v.fuel[0].toUpperCase()}${v.fuel.slice(1)}`, v.odometerKm && tr("{a} km at last visit", { a: v.odometerKm.toLocaleString("en-IN") })].filter(Boolean).join(" · ") || tr("Everything done on this car, and what is due next.")}>
+      <TitleBlock title={name} subtitle={[fuelText(v.fuel), v.odometerKm && tr("{a} km at last visit", { a: v.odometerKm.toLocaleString("en-IN") })].filter(Boolean).join(" · ") || tr("Everything done on this car, and what is due next.")}>
         {ownerFull?.phone && !/x/i.test(ownerFull.phone) && <a href={`tel:+91${ownerFull.phone.replace(/\D/g, "").slice(-10)}`} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-white px-4 font-semibold text-ink no-underline">{tr("Call owner")}</a>}
         {can("jobs.create") && <Link href={`/app/jobs/new?q=${encodeURIComponent(v.plate)}`} className="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 font-semibold text-white no-underline">{tr("New job for this vehicle")}</Link>}
         {!can("jobs.create") && <Pill tone="grey">{tr("View only")}</Pill>}
@@ -70,7 +71,7 @@ export default function VehiclePage({ params }: { params: Promise<{ id: string }
           </Card>
         </div>
         <div className="flex min-w-[min(320px,100%)] flex-[1_1_320px] flex-col gap-5">
-          <Card title={tr("Vehicle details")}><dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm"><dt className="text-muted">{tr("Make and model")}</dt><dd className="m-0">{name}</dd><dt className="text-muted">{tr("Fuel")}</dt><dd className="m-0">{v.fuel ?? "-"}</dd><dt className="text-muted">{tr("Variant")}</dt><dd className="m-0">{v.variant ?? "-"}</dd><dt className="text-muted">{tr("Year")}</dt><dd className="m-0">{v.year ?? "-"}</dd><dt className="text-muted">{tr("Gearbox")}</dt><dd className="m-0 capitalize">{v.gearbox ?? "-"}</dd><dt className="text-muted">{tr("VIN")}</dt><dd className="m-0 break-all font-mono text-[13px]">{v.vin ?? "-"}</dd><dt className="text-muted">{tr("Engine number")}</dt><dd className="m-0 font-mono text-[13px]">{v.engineNo ?? "-"}</dd><dt className="text-muted">{tr("Plate")}</dt><dd className="m-0">{v.plate}</dd></dl>
+          <Card title={tr("Vehicle details")}><dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm"><dt className="text-muted">{tr("Make and model")}</dt><dd className="m-0">{name}</dd><dt className="text-muted">{tr("Fuel")}</dt><dd className="m-0">{fuelText(v.fuel) || "-"}</dd><dt className="text-muted">{tr("Variant")}</dt><dd className="m-0">{v.variant ?? "-"}</dd><dt className="text-muted">{tr("Year")}</dt><dd className="m-0">{v.year ?? "-"}</dd><dt className="text-muted">{tr("Gearbox")}</dt><dd className="m-0 capitalize">{v.gearbox ?? "-"}</dd><dt className="text-muted">{tr("VIN")}</dt><dd className="m-0 break-all font-mono text-[13px]">{v.vin ?? "-"}</dd><dt className="text-muted">{tr("Engine number")}</dt><dd className="m-0 font-mono text-[13px]">{v.engineNo ?? "-"}</dd><dt className="text-muted">{tr("Plate")}</dt><dd className="m-0">{v.plate}</dd></dl>
             {d.canEdit && (ve ? (
               <div className="flex flex-col gap-2">
                 <input aria-label={tr("Variant")} placeholder={tr("Variant")} value={ve.variant} onChange={(e) => setVe({ ...ve, variant: e.target.value })} className={FIELD_INPUT} />

@@ -1,13 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { alwaysOpen, gateOn, OPENS_AT, PREVIEW_COOKIE } from "@/lib/launch";
 
-const DEV = process.env.NODE_ENV === "development";
-
-/** Holds every page behind the timer until the opening time. The clock used is the server's, never the visitor's. */
+/** Holds every page except the home page behind the timer until the opening time. The clock used is the server's, never the visitor's. */
 export function proxy(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl;
   const now = Date.now();
-  if (!gateOn(now, DEV ? "off" : process.env.LAUNCH_GATE)) {
+  if (!gateOn(now)) {
     if (pathname !== "/opening") return NextResponse.next();
     return NextResponse.redirect(new URL("/", req.url));
   }
@@ -24,10 +22,13 @@ export function proxy(req: NextRequest) {
     if (req.cookies.get(PREVIEW_COOKIE)?.value === key) return NextResponse.next();
   }
 
-  // Home answers as a normal page. Every other address says "not yet" (503), so Google keeps what it already knows about it.
-  const res = NextResponse.rewrite(new URL("/opening", req.url), pathname === "/" ? undefined : { status: 503 });
+  // The home page is open to everyone; it shows the time left itself.
+  if (pathname === "/") return NextResponse.next();
+
+  // Every other address says "not yet" (503), so Google keeps what it already knows about it.
+  const res = NextResponse.rewrite(new URL("/opening", req.url), { status: 503 });
   res.headers.set("Cache-Control", "no-store");
-  if (pathname !== "/") res.headers.set("Retry-After", String(Math.ceil((OPENS_AT - now) / 1000)));
+  res.headers.set("Retry-After", String(Math.ceil((OPENS_AT - now) / 1000)));
   return res;
 }
 

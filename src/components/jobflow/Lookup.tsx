@@ -1,4 +1,5 @@
 "use client";
+import { fuelText } from "@/lib/fuel";
 import { useT } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -76,7 +77,7 @@ export function Lookup({ onChange, initial = "", actions }: { onChange: (s: Look
             <div className="flex flex-col gap-1">
               <span className="text-xs font-[650] uppercase tracking-[.06em] text-ok">{tr("Found in your records")}</span>
               <span className="self-start rounded-full border border-ok bg-white px-2.5 py-[3px] text-xs font-[650] text-ok">{tr("Existing customer")}</span>
-              <span className="font-heading text-xl font-bold">{vehicle ? [[carName(vehicle), vehicle.year].filter(Boolean).join(" "), vehicle.fuel && vehicle.fuel[0]!.toUpperCase() + vehicle.fuel.slice(1)].filter(Boolean).join(" · ") : customer.name}</span>
+              <span className="font-heading text-xl font-bold">{vehicle ? [[carName(vehicle), vehicle.year].filter(Boolean).join(" "), fuelText(vehicle.fuel)].filter(Boolean).join(" · ") : customer.name}</span>
               <span className="text-sm text-ink">{[customer.name, customer.phone, customer.visits ? (customer.visits > 1 ? tr("{n} earlier visits", { n: customer.visits }) : tr("1 earlier visit")) : tr("first visit"), customer.lastVisit ? tr("last: {a}", { a: `${shortDate(customer.lastVisit)}${customer.lastKm ? `, ${customer.lastKm.toLocaleString("en-IN")} km` : ""}` }) : ""].filter(Boolean).join(" · ")}</span>
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -101,7 +102,7 @@ export function Lookup({ onChange, initial = "", actions }: { onChange: (s: Look
                 {vehicles.map((v) => { const on = vehicle?.id === v.id; return (
                   <button key={v.id} type="button" aria-pressed={on} onClick={() => setPick(v.id)} className={`flex min-h-[52px] flex-[1_1_200px] cursor-pointer flex-col rounded-xl border-[1.5px] px-3.5 py-1.5 text-left text-ink ${on ? "border-accent bg-[#fff0e6]" : "border-line-strong bg-white"}`}>
                     <span className="text-[15px] font-[650]">{carName(v)} · {formatPlate(v.plate)}</span>
-                    <span className="text-[13px] text-ink-2">{[v.fuel && v.fuel[0]!.toUpperCase() + v.fuel.slice(1), v.lastVisit ? tr("last visit {a}", { a: shortDate(v.lastVisit) }) : ""].filter(Boolean).join(" · ")}</span>
+                    <span className="text-[13px] text-ink-2">{[fuelText(v.fuel), v.lastVisit ? tr("last visit {a}", { a: shortDate(v.lastVisit) }) : ""].filter(Boolean).join(" · ")}</span>
                   </button>
                 ); })}
                 <button type="button" aria-pressed={pick === "new"} onClick={() => setPick("new")} className="flex min-h-[52px] flex-[1_1_200px] cursor-pointer items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-[#b8b1a3] bg-white px-3.5 py-1.5 text-[15px] font-semibold text-ink">{tr("+ Add a new car")}</button>

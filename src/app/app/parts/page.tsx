@@ -1,7 +1,8 @@
 "use client";
 import { useT, tk } from "@/lib/i18n";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, type Part } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
@@ -17,11 +18,11 @@ import { CARD, Pill, ViewOnlyPill } from "@/components/stock/kit";
 const isLow = (p: Part) => p.onHand <= p.reorderLevel;
 
 /** Stock board (canvas page 8): tiles, search with a Low stock chip, the part table. Buy price and stock value only with stock.costs. */
-function Stock() {
+function Stock({ startLow }: { startLow: boolean }) {
   const tr = useT();
   const can = useCan(); const { data: me } = useMe();
   const locked = useLocked("stock");
-  const [q, setQ] = useState(""); const [cat, setCat] = useState("All");
+  const [q, setQ] = useState(""); const [cat, setCat] = useState(startLow ? "Low stock" : "All");
   // GET /parts needs stock.view, so the menu rule (edit or costs) is not enough on its own
   const allowed = can("stock.view") && can(["stock.edit", "stock.costs"]); const canBuy = can("stock.costs");
   const list = useQuery({ queryKey: ["parts", "all"], queryFn: () => api.parts({}), enabled: allowed });
@@ -75,4 +76,10 @@ function Stock() {
     </Page>
   );
 }
-export default function Parts() { return <PhoneSplit phone={<PhStock />}><Stock /></PhoneSplit>; }
+/** ?desk=1 is the phone's "open on desk" link: the full page, on a phone too. ?low=1 (low stock notification) opens on the low parts. */
+function Screens() {
+  const sp = useSearchParams(); const low = sp.get("low") === "1";
+  const desk = <Stock key={String(low)} startLow={low} />;
+  return sp.get("desk") ? desk : <PhoneSplit phone={<PhStock key={String(low)} startLow={low} />}>{desk}</PhoneSplit>;
+}
+export default function Parts() { return <Suspense fallback={<Loading />}><Screens /></Suspense>; }

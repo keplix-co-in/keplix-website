@@ -1,4 +1,5 @@
 "use client";
+import { fuelText } from "@/lib/fuel";
 import { useT, usePrintInEnglish } from "@/lib/i18n";
 import { use, useMemo, useState } from "react";
 import Link from "next/link";
@@ -80,7 +81,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
             </div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 border-y border-line py-4">
               <div className="flex flex-col gap-0.5"><span className="text-xs font-[650] uppercase tracking-[.06em] text-ink-2">{tr("Bill to")}</span><span className="text-base font-semibold">{b.customer ? <Link href={`/app/customers/${b.customer.id}`} className="no-underline">{b.customer.name}</Link> : "—"}</span>{b.buyerName && b.buyerName !== b.customer?.name && <span className="text-sm text-ink-2">{b.buyerName}</span>}{b.gstin && <span className="text-sm text-ink-2">{tr("GSTIN")} <span className="font-mono">{b.gstin}</span></span>}{shownPhone(b.customer?.phone) && <span className="text-sm text-ink-2">{b.customer?.phone}</span>}{state && g?.gstin && <span className="text-sm text-ink-2">{tr("Place of supply: {a} ({b})", { a: state, b: g.gstin.slice(0, 2) })}</span>}</div>
-              {v?.plate && <div className="flex flex-col gap-0.5"><span className="text-xs font-[650] uppercase tracking-[.06em] text-ink-2">{tr("Vehicle")}</span><span className="font-mono text-base font-semibold">{formatPlate(v.plate)}</span><span className="text-sm text-ink-2">{[car, v.fuel, v.odometerKm ? `${v.odometerKm.toLocaleString("en-IN")} km` : null].filter(Boolean).join(" · ")}</span></div>}
+              {v?.plate && <div className="flex flex-col gap-0.5"><span className="text-xs font-[650] uppercase tracking-[.06em] text-ink-2">{tr("Vehicle")}</span><span className="font-mono text-base font-semibold">{formatPlate(v.plate)}</span><span className="text-sm text-ink-2">{[car, fuelText(v.fuel), v.odometerKm ? `${v.odometerKm.toLocaleString("en-IN")} km` : null].filter(Boolean).join(" · ")}</span></div>}
             </div>
             <div role="table" aria-label={tr("Invoice lines")} className="overflow-x-auto">
               <div className="min-w-[560px]">

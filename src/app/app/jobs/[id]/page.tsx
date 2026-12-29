@@ -1,5 +1,7 @@
 "use client";
 import { JobPhoto } from "@/components/work/JobPhoto";
+import { fuelText } from "@/lib/fuel";
+import { todayIST } from "@/lib/dates";
 import { useT, tk } from "@/lib/i18n";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
@@ -30,6 +32,8 @@ import { callablePhone } from "@/lib/phone";
 import { waLink } from "@/lib/wa";
 import { RefundAdvance } from "@/components/finance/RefundAdvance";
 
+/** A car from an earlier day shows the day too; the time alone reads as today. */
+const cameIn = (iso: string) => (todayIST(new Date(iso).getTime()) === todayIST() ? hhmm(iso) : new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }));
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 const SEC_GAP = "gap-3.5";
 
@@ -168,7 +172,7 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   return (
     <Page>
       <StepHeader job={j} active="work" chip={<Chip status={j.status} />} actions={!can("jobs.edit") && <Chip tone="received">{tr("View only")}</Chip>}
-        sub={[j.vehicle?.fuel, j.odometerKm ? `${j.odometerKm.toLocaleString("en-IN")} km` : null, j.createdAt ? tr("came in {a}", { a: hhmm(j.createdAt) }) : null, j.promisedAt ? tr("promised by {a}", { a: new Date(j.promisedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) }) : null].filter(Boolean).join(" · ")} />
+        sub={[fuelText(j.vehicle?.fuel), j.odometerKm ? `${j.odometerKm.toLocaleString("en-IN")} km` : null, j.createdAt ? tr("came in {a}", { a: cameIn(j.createdAt) }) : null, j.promisedAt ? tr("promised by {a}", { a: new Date(j.promisedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) }) : null].filter(Boolean).join(" · ")} />
       <ErrorNote error={workDone.error ?? assign.error ?? del.error ?? add.error ?? yesOnCall.error ?? discount.error ?? tick.error ?? addPhoto.error} />
       {!isMech && <RefundAdvance jobId={id} unappliedPaise={j.advanceUnappliedPaise} />}
       {saveWarn && <p role="alert" className="rounded-xl bg-bad-soft p-3 text-sm text-bad-ink">{saveWarn}</p>}

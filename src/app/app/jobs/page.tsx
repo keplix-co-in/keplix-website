@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, type JobSummary } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
-import { ErrorNote, Loading } from "@/components/ui";
+import { ErrorNote, Loading, STATUS_LABEL } from "@/components/ui";
 import { ALink, Chip, FOOT_NOTE, NoAccess, Page, Plate, Segmented, TABLE_HEAD, TableShell, TitleBlock, carName, jobNo } from "@/components/work";
 import { PhoneSplit } from "@/components/phone";
 import { PhMyJobs } from "@/components/phone/PhMyJobs";
@@ -120,7 +120,7 @@ function Jobs() {
         </div>
       </div>
 
-      {statusParam && <p className="m-0 text-sm text-ink-2">{tr("Showing only")} {statusParam.replace(/_/g, " ")} {tr("jobs.")} <button type="button" className="font-semibold underline" onClick={() => router.push("/app/jobs")}>{tr("Show all")}</button></p>}
+      {statusParam && <p className="m-0 text-sm text-ink-2">{tr("Showing only: {a}", { a: tr(STATUS_LABEL[statusParam] ?? statusParam) })} <button type="button" className="font-semibold underline" onClick={() => router.push("/app/jobs")}>{tr("Show all")}</button></p>}
       {stageParam && <p className="m-0 text-sm text-ink-2">{tr("Showing only: {a}", { a: tr(stageParam) })} <button type="button" className="min-h-11 font-semibold underline" onClick={() => router.push("/app/jobs")}>{tr("Show all")}</button></p>}
       {q.isLoading && <Loading />}
       <ErrorNote error={q.error} />
@@ -152,4 +152,8 @@ function Jobs() {
     </Page>
   );
 }
-export default function JobsPage() { return <PhoneSplit phone={<PhMyJobs />}><Suspense fallback={<Loading />}><Jobs /></Suspense></PhoneSplit>; }
+function Screens() {
+  const sp = useSearchParams(); const status = sp.get("status") ?? undefined; const stage = sp.get("stage") ?? undefined;
+  return <PhoneSplit phone={<PhMyJobs key={`${status}|${stage}`} status={status} stage={stage} />}><Jobs /></PhoneSplit>;
+}
+export default function JobsPage() { return <Suspense fallback={<Loading />}><Screens /></Suspense>; }

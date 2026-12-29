@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { OPENS_TEXT } from "@/lib/launch";
 import { ADDRESS, CIN, COMPANY, SUPPORT_EMAIL } from "@/lib/site";
 import { siteFonts } from "./fonts";
 import "./site.css";
@@ -13,7 +14,8 @@ const pad = { width: "100%", maxWidth: 1200, margin: "0 auto", paddingLeft: "cla
 const mark = { fontFamily: "var(--kx-head)", fontWeight: 800, fontStretch: "120%", letterSpacing: "-.02em", lineHeight: 1 } as const;
 const foot = { display: "inline-flex", alignItems: "center", minHeight: 44, color: "#fff", fontSize: 17 } as const;
 
-function SiteFooter({ home }: { home: boolean }) {
+/** Before the opening (`closed`) only the links that already work are shown. */
+function SiteFooter({ home, closed }: { home: boolean; closed: boolean }) {
   return (
     <footer className="kx-site" style={{ background: "#6f0819", color: "#fff" }}>
       <div style={{ ...pad, paddingTop: "clamp(32px,3.5vw,48px)", paddingBottom: 24 }}>
@@ -23,7 +25,7 @@ function SiteFooter({ home }: { home: boolean }) {
             <p style={{ fontSize: 17, lineHeight: 1.5, marginTop: 10 }}>Write to us about anything, dealerships too.</p>
             <a className="ft" href={`mailto:${SUPPORT_EMAIL}`} style={{ ...foot, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 4 }}>{SUPPORT_EMAIL}</a>
           </div>
-          {GROUPS.map(([name, links], i) => (
+          {(closed ? GROUPS.slice(0, 1) : GROUPS).map(([name, links], i) => (
             <div key={name}>
               <p id={`foot-${i}`} style={{ fontSize: 17, fontWeight: 700, marginBottom: 4 }}>{i === 0 && !home ? "Home page" : name}</p>
               <ul aria-labelledby={`foot-${i}`}>
@@ -31,6 +33,12 @@ function SiteFooter({ home }: { home: boolean }) {
               </ul>
             </div>
           ))}
+          {closed && (
+            <div style={{ gridColumn: "span 2" }}>
+              <p style={{ fontSize: 17, fontWeight: 700, marginBottom: 4 }}>Opening soon</p>
+              <p style={{ fontSize: 17, lineHeight: 1.5, marginTop: 10, maxWidth: "36ch" }}>Sign up, log in, help and guides open on {OPENS_TEXT}.</p>
+            </div>
+          )}
         </div>
         <p style={{ borderTop: "1px solid rgba(255,255,255,.3)", marginTop: 24, paddingTop: 16, fontSize: 16, lineHeight: 1.5 }}>{COMPANY}, {ADDRESS}. CIN: {CIN}</p>
       </div>
@@ -39,7 +47,7 @@ function SiteFooter({ home }: { home: boolean }) {
 }
 
 /** Around every public page. No menu at the top, on purpose: every link is in the footer. Inner pages get the name, which goes home. */
-export function SiteFrame({ children, home = false }: { children: ReactNode; home?: boolean }) {
+export function SiteFrame({ children, home = false, closed = false }: { children: ReactNode; home?: boolean; closed?: boolean }) {
   return (
     <div className={`${siteFonts} kx-frame bg-white`}>
       {!home && (
@@ -48,7 +56,7 @@ export function SiteFrame({ children, home = false }: { children: ReactNode; hom
         </div>
       )}
       {children}
-      <SiteFooter home={home} />
+      <SiteFooter home={home} closed={closed} />
     </div>
   );
 }

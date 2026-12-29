@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { SiteFrame } from "@/components/site/Frame";
 import { Home } from "@/components/site/Home";
+import { gateOn, serverNow } from "@/lib/launch";
 import { ADDRESS, COMPANY, SHARE_IMAGE, SITE, SITE_PLANS, SUPPORT_EMAIL } from "@/lib/site";
 
 const title = "Garage management software for GST bills, job cards | KEPLIX";
@@ -19,6 +21,9 @@ const LD = {
   ],
 };
 
-export default function HomePage() {
-  return <SiteFrame home><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(LD).replace(/</g, "\\u003c") }} /><Home /></SiteFrame>;
+export default async function HomePage() {
+  await connection(); // made fresh for each visitor, so the time left is right and the page changes by itself at the opening
+  const now = serverNow();
+  const closedAt = gateOn(now) ? now : undefined;
+  return <SiteFrame home closed={closedAt !== undefined}><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(LD).replace(/</g, "\\u003c") }} /><Home closedAt={closedAt} /></SiteFrame>;
 }

@@ -12,24 +12,16 @@ const two = (n: number) => String(n).padStart(2, "0");
 export function LaunchTimer({ serverNow }: { serverNow: number }) {
   const [left, setLeft] = useState(OPENS_AT - serverNow);
   useEffect(() => {
-    const start = performance.now();
+    // A sleeping phone can stop performance.now(), and the phone's clock can be changed: the one that moved further is right.
+    const start = performance.now(), wall = Date.now();
     let asked = false;
     const tick = () => {
-      const l = OPENS_AT - serverNow - (performance.now() - start);
+      const l = OPENS_AT - serverNow - Math.max(performance.now() - start, Date.now() - wall);
       setLeft(l);
       if (l <= 0 && !asked) { asked = true; window.location.reload(); }
     };
     const id = setInterval(tick, 1000);
-    // A phone that slept stops its timers, and some stop performance.now() too: ask the server again.
-    const back = (e: PageTransitionEvent) => { if (e.persisted) window.location.reload(); };
-    let hiddenAt = 0;
-    const seen = () => {
-      if (document.hidden) hiddenAt = Date.now();
-      else if (hiddenAt && Date.now() - hiddenAt > 60_000) window.location.reload();
-    };
-    window.addEventListener("pageshow", back);
-    document.addEventListener("visibilitychange", seen);
-    return () => { clearInterval(id); window.removeEventListener("pageshow", back); document.removeEventListener("visibilitychange", seen); };
+    return () => clearInterval(id);
   }, [serverNow]);
 
   const t = timeParts(left);

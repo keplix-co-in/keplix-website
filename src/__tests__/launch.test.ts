@@ -15,10 +15,12 @@ describe("opening timer", () => {
   it("opens at 12 noon in India on 1 January 2027", () => {
     expect(new Date(OPENS_AT).toLocaleString("en-GB", { timeZone: "Asia/Kolkata" })).toBe("01/01/2027, 12:00:00");
   });
-  it.each(["/", "/login", "/signup", "/app", "/app/bills", "/blog", "/help", "/pay/abc", "/no-such-page"])("one second before, %s shows only the timer", (p) => {
+  it("the home page is open to everyone before the opening", () => { expect(through(get("/"))).toBe(true); expect(through(get("/?utm_source=x"))).toBe(true); });
+  it.each(["/login", "/signup", "/app", "/app/bills", "/blog", "/help", "/pay/abc", "/no-such-page"])("one second before, %s shows only the timer", (p) => {
     const r = get(p);
     expect(shows(r)).toBe("https://keplix.co.in/opening");
-    expect(r.status).toBe(p === "/" ? 200 : 503);
+    expect(r.status).toBe(503);
+    expect(r.headers.get("retry-after")).toBe("1");
     expect(r.headers.get("cache-control")).toBe("no-store");
   });
   it.each(["/", "/login", "/app/bills", "/blog"])("at noon %s opens", (p) => { vi.setSystemTime(OPENS_AT); expect(through(get(p))).toBe(true); });

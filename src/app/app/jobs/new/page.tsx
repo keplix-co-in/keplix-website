@@ -38,8 +38,8 @@ function NewJob() {
   const apptId = sp.get("appointmentId") ?? undefined;
   const [presetSeparate, setPresetSeparate] = useState(false);
   const known = useQuery({ queryKey: ["customer", presetCust], queryFn: () => api.customer(presetCust!), enabled: !!presetCust });
-  // a booking can arrive without a car: the customer is known, the car is picked or added here
-  const preset = !!presetCust && (!!presetVeh || !!apptId);
+  // a booking or a customer just added can arrive without a car: the customer is known, the car is picked or added here
+  const preset = !!presetCust;
   const [pickedVeh, setPickedVeh] = useState(""); const [newPlate, setNewPlate] = useState("");
   const onlyCar = known.data?.vehicles?.length === 1 && !newPlate ? known.data.vehicles[0]!.id : "";
   const presetCar = presetVeh ?? (preset ? pickedVeh || onlyCar : "");
@@ -245,7 +245,8 @@ function NewJob() {
   );
 }
 function Screens() {
-  // a booking carries the customer, car and service: phones use the same filled-in form, so nothing is retyped
-  return useSearchParams().get("appointmentId") ? <NewJob /> : <PhoneSplit phone={<PhNewJob />}><NewJob /></PhoneSplit>;
+  // a booking or a customer's page carries the customer (and car): phones use the same filled-in form, so nothing is retyped
+  const sp = useSearchParams(); const q = sp.get("q") ?? "";
+  return sp.get("appointmentId") || sp.get("customerId") ? <NewJob /> : <PhoneSplit phone={<PhNewJob key={q} plate={q} />}><NewJob /></PhoneSplit>;
 }
 export default function NewJobPage() { return <Suspense fallback={<Loading />}><Screens /></Suspense>; }

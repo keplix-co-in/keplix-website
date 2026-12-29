@@ -2,8 +2,9 @@
 import { useT, tk } from "@/lib/i18n";
 import { PhoneSplit } from "@/components/phone";
 import { PhUdhaar } from "@/components/phone/PhUdhaar";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type UdhaarCustomer, type UdhaarSettings } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
@@ -111,4 +112,10 @@ function UdhaarDesk() {
   );
 }
 
-export default function Udhaar() { return <PhoneSplit phone={<PhUdhaar />}><UdhaarDesk /></PhoneSplit>; }
+/** ?desk=1 is the phone's "open on desk" link: the full page, on a phone too. */
+function Screens() {
+  const sp = useSearchParams();
+  const desk = <UdhaarDesk />;
+  return sp.get("desk") ? desk : <PhoneSplit phone={<PhUdhaar />}>{desk}</PhoneSplit>;
+}
+export default function Udhaar() { return <Suspense fallback={<Loading />}><Screens /></Suspense>; }

@@ -19,10 +19,10 @@ import { canTakeJobs } from "@/lib/staff";
 /** Ph-NewJob: one column. Plate first, we find the customer, problem chips, mechanic, Save and go to estimate. */
 const COMPLAINTS = [tk("Brake noise"), tk("Service due"), tk("AC not cooling"), tk("Engine light"), tk("Tyre wear"), tk("Dent or paint")];
 const pill = (on: boolean) => `min-h-11 flex-none cursor-pointer rounded-full border px-4 text-sm font-semibold ${on ? "border-ink bg-ink text-paper" : "border-[#d4cec2] bg-white text-ink"}`;
-export function PhNewJob() {
+export function PhNewJob({ plate: startPlate = "" }: { plate?: string } = {}) {
   const tr = useT();
   const can = useCan(); const router = useRouter();
-  const [plate, setPlate] = useState(""); const [name, setName] = useState(""); const [phone, setPhone] = useState("");
+  const [plate, setPlate] = useState(startPlate); const [name, setName] = useState(""); const [phone, setPhone] = useState("");
   const [makeModel, setMakeModel] = useState("");
   const [chips, setChips] = useState<string[]>([]); const [more, setMore] = useState("");
   const qc = useQueryClient();
