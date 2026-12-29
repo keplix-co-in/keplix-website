@@ -146,6 +146,8 @@ it("suppliers endpoints unwrap; payablePaise missing without stock.costs", async
   const pay = { id: "sp1", garageId: "g1", supplierId: "s1", amountPaise: 50000, mode: "cash", ref: null, purchaseBillId: null, paidById: "m1", createdAt: "x" };
   reply({ payment: pay }, 201); expect(await api.paySupplier("s1", { amountPaise: 50000, mode: "cash" })).toEqual(pay);
   expect(lastUrl()).toContain("/suppliers/s1/payments");
+  reply({ payment: { ...pay, amountPaise: -50000 } }, 201); expect((await api.refundSupplier("s1", { amountPaise: 50000, mode: "cash" })).amountPaise).toBe(-50000);
+  expect(lastUrl()).toContain("/suppliers/s1/refunds");
 });
 it("purchases endpoints unwrap; cost-stripped purchase has no *Paise keys", async () => {
   const { totalPaise: _t, paidPaise: _p, ...stripped } = pbill;

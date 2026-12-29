@@ -6,8 +6,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type PayMode } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
 import { useLocked } from "@/hooks/useLocked";
-import { formatPaise } from "@/lib/money";
-import { ErrorNote, Loading } from "@/components/ui";
+import { formatPaise, rupeesToPaise } from "@/lib/money";
+import { ErrorNote, Field, Input, Loading } from "@/components/ui";
 import { FOOT_NOTE, NoAccess, Page, TILE_GRID, Tile, TitleBlock, btnClass } from "@/components/work";
 import { CARD, Pill, ViewOnlyPill, dShort } from "@/components/stock/kit";
 
@@ -23,6 +23,7 @@ export default function Suppliers() {
   const list = useQuery({ queryKey: ["suppliers"], queryFn: api.suppliers, enabled: allowed });
   const summary = useQuery({ queryKey: ["suppliers", "summary"], queryFn: () => api.supplierSummary(), enabled: allowed });
   const [selId, setSelId] = useState(""); const [payOpen, setPayOpen] = useState(false); const [full, setFull] = useState(true); const [method, setMethod] = useState<PayMode>("upi"); const [paidMsg, setPaidMsg] = useState("");
+  const [backOpen, setBackOpen] = useState(false); const [backRs, setBackRs] = useState("");
   const suppliers = (list.data ?? []).filter((s) => s.active);
   const sel = suppliers.find((s) => s.id === selId) ?? suppliers[0];
   const detail = useQuery({ queryKey: ["supplier", sel?.id], queryFn: () => api.supplier(sel!.id), enabled: allowed && !!sel });
@@ -32,6 +33,11 @@ export default function Suppliers() {
   const pay = useMutation({
     mutationFn: () => api.paySupplier(sel!.id, { amountPaise: payAmt, mode: method }),
     onSuccess: async () => { setPayOpen(false); setPaidMsg(tr("Saved. {a} paid to {b}.", { a: formatPaise(payAmt), b: sel!.name })); for (const k of ["supplier", "suppliers", "purchases", "cash"]) await qc.invalidateQueries({ queryKey: [k] }); },
+  });
+  const backAmt = rupeesToPaise(backRs) ?? 0; const backOver = backAmt > owes;
+  const back = useMutation({
+    mutationFn: () => api.refundSupplier(sel!.id, { amountPaise: backAmt, mode: method }),
+    onSuccess: async () => { setBackOpen(false); setPaidMsg(tr("Saved. {a} received from {b}.", { a: formatPaise(backAmt), b: sel!.name })); for (const k of ["supplier", "suppliers", "purchases", "cash", "daybook", "ca-month"]) await qc.invalidateQueries({ queryKey: [k] }); },
   });
   if (!allowed) return <Page><NoAccess need={tr("View suppliers")} person={me?.user.name} role={me?.role.name} /></Page>;
   const s = summary.data; const showMoney = s?.payablePaise !== undefined;
@@ -55,7 +61,7 @@ export default function Suppliers() {
         <section aria-labelledby="sl-h" className={`${CARD} !gap-2.5 flex-[1_1_340px]`}>
           <h2 id="sl-h" className="m-0 font-sans text-[17px] font-[650]">{tr("All suppliers")}</h2>
           {suppliers.map((x) => { const on = x.id === sel?.id; return (
-            <button key={x.id} type="button" aria-pressed={on} onClick={() => { setSelId(x.id); setPayOpen(false); setPaidMsg(""); }} className="flex cursor-pointer flex-col gap-1.5 rounded-xl border p-3.5 text-left text-ink" style={{ borderColor: on ? "var(--color-accent)" : "#e6e1d7", background: on ? "#fff8f2" : "#ffffff" }}>
+            <button key={x.id} type="button" aria-pressed={on} onClick={() => { setSelId(x.id); setPayOpen(false); setBackOpen(false); back.reset(); setPaidMsg(""); }} className="flex cursor-pointer flex-col gap-1.5 rounded-xl border p-3.5 text-left text-ink" style={{ borderColor: on ? "var(--color-accent)" : "#e6e1d7", background: on ? "#fff8f2" : "#ffffff" }}>
               <span className="text-[15px] font-[650]">{x.name}</span><span className="text-[13px] tabular-nums text-ink-2">{x.phone ?? ""}</span>
               {x.payablePaise !== undefined && <span className="flex justify-between text-sm"><span className="text-muted">{x.supplierOwesPaise ? tr("Supplier owes you") : tr("You owe")}</span><span className="font-bold tabular-nums" style={{ color: x.payablePaise ? "#b42318" : "#135c32" }}>{formatPaise(x.supplierOwesPaise || x.payablePaise)}</span></span>}
             </button>); })}
@@ -72,6 +78,7 @@ export default function Suppliers() {
               {wa(sel.phone) && <a href={`https://wa.me/${wa(sel.phone)}`} className={btnClass("secondary")}>{tr("WhatsApp")}</a>}
               {can("purchases.manage") && !locked && <Link href={`/app/purchases?supplierId=${sel.id}`} className={btnClass("secondary")}>{tr("New bill")}</Link>}
               {canPay && money && (owed ?? 0) > 0 && <button type="button" onClick={() => { setPayOpen(true); setPaidMsg(""); }} className={btnClass("primary")}>{tr("Pay")}</button>}
+              {canPay && money && owes > 0 && <button type="button" onClick={() => { back.reset(); setBackRs(String(owes / 100)); setBackOpen(true); setPaidMsg(""); }} className={btnClass("primary")}>{tr("Money received")}</button>}
             </div>
             {payOpen && (owed ?? 0) > 0 && (
               <div role="group" aria-label={tr("Pay supplier")} className="flex flex-col gap-3 rounded-xl border border-line bg-paper p-4">
@@ -80,6 +87,15 @@ export default function Suppliers() {
                 <div className="flex flex-wrap gap-2">{METHODS.map(([l, m]) => <Pill key={m} on={method === m} onClick={() => setMethod(m)}>{tr(l)}</Pill>)}</div>
                 <div className="flex flex-wrap items-center gap-2.5"><button type="button" disabled={pay.isPending || payAmt <= 0} onClick={() => pay.mutate()} className={btnClass("primary")}>{tr("Save payment of {a}", { a: formatPaise(payAmt) })}</button><button type="button" onClick={() => setPayOpen(false)} className={btnClass("secondary")}>{tr("Cancel")}</button></div>
                 <ErrorNote error={pay.error} />
+              </div>)}
+            {backOpen && canPay && owes > 0 && (
+              <div role="group" aria-label={tr("Money received from supplier")} className="flex flex-col gap-3 rounded-xl border border-line bg-paper p-4">
+                <span className="text-[15px] font-[650]">{tr("{a} paid you back", { a: sel.name })}</span>
+                <Field label={tr("Amount received (₹)")}><Input inputMode="decimal" value={backRs} onChange={(e) => setBackRs(e.target.value)} /></Field>
+                {backOver && <span role="alert" className="text-sm font-semibold text-bad">{tr("They owe you only {a}.", { a: formatPaise(owes) })}</span>}
+                <div className="flex flex-wrap gap-2">{METHODS.map(([l, m]) => <Pill key={m} on={method === m} onClick={() => setMethod(m)}>{tr(l)}</Pill>)}</div>
+                <div className="flex flex-wrap items-center gap-2.5"><button type="button" disabled={back.isPending || backAmt <= 0 || backOver} onClick={() => back.mutate()} className={btnClass("primary")}>{tr("Save {a} received", { a: formatPaise(backAmt) })}</button><button type="button" onClick={() => setBackOpen(false)} className={btnClass("secondary")}>{tr("Cancel")}</button></div>
+                <ErrorNote error={back.error} />
               </div>)}
             {paidMsg && <span role="status" className="text-sm font-semibold text-[#135c32]">{paidMsg}</span>}
             {detail.isLoading && <Loading />}
@@ -90,7 +106,7 @@ export default function Suppliers() {
                 {rows.map((e) => (
                   <div role="row" key={`${e.type}-${e.id}`} className="grid items-center gap-2.5 border-t border-[#f0ece4] px-1 py-2.5 text-[15px]" style={{ gridTemplateColumns: cols }}>
                     <span role="cell" className="text-sm text-ink-2">{dShort(e.at)}</span>
-                    <span role="cell" className="flex flex-col"><span className="font-semibold">{e.type === "bill" ? tr("Purchase bill") : e.type === "debit_note" ? tr("Goods returned") : tr("Payment by {a}", { a: (e.mode ?? "").toUpperCase() })}</span><span className="font-mono text-[13px] text-muted">{e.type === "bill" ? e.billNo : e.type === "debit_note" ? e.note ?? "" : e.ref ?? ""}</span></span>
+                    <span role="cell" className="flex flex-col"><span className="font-semibold">{e.type === "bill" ? tr("Purchase bill") : e.type === "debit_note" ? tr("Goods returned") : e.type === "refund" ? tr("Money back by {a}", { a: (e.mode ?? "").toUpperCase() }) : tr("Payment by {a}", { a: (e.mode ?? "").toUpperCase() })}</span><span className="font-mono text-[13px] text-muted">{e.type === "bill" ? e.billNo : e.type === "debit_note" ? e.note ?? "" : e.ref ?? ""}</span></span>
                     {money && <><span role="cell" className="text-right tabular-nums">{e.debitPaise ? formatPaise(e.debitPaise) : ""}</span><span role="cell" className="text-right tabular-nums text-[#15803d]">{e.creditPaise ? formatPaise(e.creditPaise) : ""}</span><span role="cell" className="text-right font-[650] tabular-nums">{formatPaise(e.balancePaise)}</span></>}
                   </div>))}</>); })()}
             </div></div>

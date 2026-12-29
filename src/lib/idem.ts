@@ -4,7 +4,7 @@
 // next real entry gets a fresh key.
 const MONEY_POSTS = [
   /^\/bills$/, /^\/jobs\/[^/?]+\/bill$/, /^\/jobs\/quick$/, /^\/bills\/[^/?]+\/payments$/,
-  /^\/expenses$/, /^\/suppliers\/[^/?]+\/payments$/, /^\/jobs\/[^/?]+\/advance\/refund$/,
+  /^\/expenses$/, /^\/suppliers\/[^/?]+\/(payments|refunds)$/, /^\/jobs\/[^/?]+\/advance\/refund$/,
   /^\/udhaar\/customers\/[^/?]+\/(pay|opening|write-off)$/, /^\/payments\/[^/?]+\/reverse$/, /^\/cash\/adjustments$/, /^\/cash\/deposits$/,
   /^\/purchases$/, /^\/purchases\/returns$/, /^\/purchases\/[^/?]+\/cancel$/,
   /^\/parts\/[^/?]+\/adjust$/, // a stock correction is a signed change: a double tap must not apply it twice

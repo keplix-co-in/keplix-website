@@ -27,6 +27,19 @@ describe("Tally file with the buying side", () => {
   });
 });
 
+describe("money a supplier paid back", () => {
+  const p = caPack({ purchases: [], returns: [], expenses: [], salaries: [], advances: [], payments: [{ ...caPack().payments[0]!, billNo: "", amountPaise: -59000, tdsPaise: 0, mode: "cash", ref: "" }] });
+  const only = { sales: [], receipts: [], credit: [], buying: p };
+  it("is one balanced Receipt: cash comes in, the supplier's balance goes down", () => {
+    const all = vouchers(toTallyXml(only, names)); expect(all).toHaveLength(1); expect(tallyCounts(only, names).total).toBe(1);
+    expect(all[0]).toContain('VCHTYPE="Receipt"'); expect(lines(all[0]!)).toEqual([["Cash", -59000], ["Gupta Auto", 59000]]); // Tally: minus = debit
+  });
+  it("the month book explains the minus only when there is one", () => {
+    const note = "A minus amount is money the supplier paid back."; const book = (x: MonthData) => JSON.stringify(caBook(x, "G", tr));
+    expect(book(data({ pack: p }))).toContain(note); expect(book(data())).not.toContain(note);
+  });
+});
+
 describe("Tally entries that must not mislead", () => {
   const one = (o: object) => vouchers(toTallyXml({ sales: [], receipts: [], credit: [], buying: caPack({ purchases: [], payments: [], returns: [], salaries: [], advances: [], expenses: [{ ...caPack().expenses[1]!, ...o }] }) }, names)).flatMap(lines).map((l) => l[0]);
   it("names the tax ledger by the rate of the slip, and never guesses 18%", () => {

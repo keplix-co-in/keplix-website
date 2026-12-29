@@ -7,7 +7,7 @@ vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNod
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 const perms = vi.hoisted(() => ({ list: [] as string[] }));
 vi.mock("@/hooks/useMe", () => ({ useCan: () => (p: string | string[]) => (Array.isArray(p) ? p : [p]).some((x) => perms.list.includes(x)), useIsOwner: () => false, useMe: () => ({ data: { permissions: perms.list, user: { name: "Test" }, role: { name: "Role" } } }) }));
-const mocks = vi.hoisted(() => ({ parts: vi.fn(), part: vi.fn(), suppliers: vi.fn(), supplier: vi.fn(), supplierSummary: vi.fn(), purchases: vi.fn(), catalogue: vi.fn(), service: vi.fn(), saveService: vi.fn(), createReturn: vi.fn() }));
+const mocks = vi.hoisted(() => ({ parts: vi.fn(), part: vi.fn(), suppliers: vi.fn(), supplier: vi.fn(), supplierSummary: vi.fn(), purchases: vi.fn(), catalogue: vi.fn(), service: vi.fn(), saveService: vi.fn(), createReturn: vi.fn(), refundSupplier: vi.fn() }));
 vi.mock("@/lib/api", async (orig) => ({ ...(await orig<typeof import("@/lib/api")>()), api: mocks }));
 
 import Parts from "@/app/app/parts/page";
@@ -105,6 +105,26 @@ describe("Suppliers page", () => {
     expect(screen.getAllByText("Supplier owes you")).toHaveLength(2);
     expect(screen.getByText(/₹3,600.* comes off your next bill/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Pay" })).not.toBeInTheDocument();
+  });
+  const owing = (o: object = {}) => { mocks.suppliers.mockResolvedValue([{ ...sup, payablePaise: 0, supplierOwesPaise: 360050 }]); mocks.supplierSummary.mockResolvedValue({ month: "2026-12", payablePaise: 0 }); mocks.supplier.mockResolvedValue({ supplier: sup, payablePaise: 0, supplierOwesPaise: 360050, bills: [], payments: [], partsSupplied: [], ledger: [], ...o }); };
+  it("money the supplier pays back is saved with the typed amount and way of paying, never more than they owe", async () => {
+    perms.list = owner; owing(); mocks.refundSupplier.mockReset().mockResolvedValue({ id: "sp9" });
+    wrap(<Suppliers />);
+    fireEvent.click(await screen.findByRole("button", { name: "Money received" }));
+    const box = screen.getByRole("group", { name: "Money received from supplier" }); const amount = within(box).getByLabelText("Amount received (₹)");
+    expect(amount).toHaveValue("3600.5");
+    fireEvent.change(amount, { target: { value: "3601" } });
+    expect(within(box).getByRole("alert")).toHaveTextContent("They owe you only"); expect(within(box).getByRole("button", { name: /^Save/ })).toBeDisabled();
+    fireEvent.change(amount, { target: { value: "1000" } }); fireEvent.click(within(box).getByRole("button", { name: "Cash" }));
+    fireEvent.click(within(box).getByRole("button", { name: "Save ₹1,000 received" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("₹1,000 received from Gupta Auto Parts");
+    expect(mocks.refundSupplier).toHaveBeenCalledTimes(1); expect(mocks.refundSupplier).toHaveBeenCalledWith("s1", { amountPaise: 100000, mode: "cash" });
+  });
+  it("money back has its own line; without the pay right there is no button", async () => {
+    perms.list = owner.filter((p) => p !== "suppliers.pay"); owing({ ledger: [{ at: "2026-12-05T00:00:00Z", type: "refund", id: "sp9", label: "Money back (cash)", mode: "cash", debitPaise: 100000, creditPaise: 0, balancePaise: -260050 }] });
+    wrap(<Suppliers />);
+    expect(await screen.findByText("Money back by CASH")).toBeInTheDocument(); expect(screen.queryByText(/Payment by/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Money received" })).not.toBeInTheDocument();
   });
 });
 

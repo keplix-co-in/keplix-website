@@ -157,6 +157,8 @@ export function buyVouchers(b: Buying, n: TallyNames & BuyNames, taken: Readonly
   }
   for (const p of b.payments) {
     const who = seller(p.supplier);
+    // A minus amount is money the supplier paid back: money comes in, so Tally needs a Receipt.
+    if (p.amountPaise < 0) { add({ group: "payments", type: "Receipt", date: p.date, no: p.billNo, ref: p.ref, party: who, gstin: p.gstin }, [money(p.mode, true, -p.amountPaise), line(who, n.creditors, false, -p.amountPaise)]); continue; }
     add({ group: "payments", type: "Payment", date: p.date, no: p.billNo, ref: p.ref, party: who, gstin: p.gstin }, [line(who, n.creditors, true, p.amountPaise + p.tdsPaise), money(p.mode, false, p.amountPaise), line(n.tds, "Duties & Taxes", false, p.tdsPaise)]);
   }
   for (const r of b.returns) {

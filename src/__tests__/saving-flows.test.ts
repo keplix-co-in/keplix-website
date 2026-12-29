@@ -30,7 +30,7 @@ describe("request(): saving flows", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok({ error: { code: "VALIDATION", message: "Phone must be 10 digits" } }, 422)));
     await expect(request("/customers", { method: "POST", body: "{}", auth: false })).rejects.toMatchObject({ code: "VALIDATION", message: "Phone must be 10 digits", status: 422 });
   });
-  const money = ["/bills", "/jobs/j1/bill", "/jobs/quick", "/bills/b1/payments", "/expenses", "/suppliers/s1/payments", "/jobs/j1/advance/refund", "/udhaar/customers/c1/pay", "/payments/p1/reverse", "/cash/adjustments", "/parts/p1/adjust"];
+  const money = ["/bills", "/jobs/j1/bill", "/jobs/quick", "/bills/b1/payments", "/expenses", "/suppliers/s1/payments", "/suppliers/s1/refunds", "/jobs/j1/advance/refund", "/udhaar/customers/c1/pay", "/payments/p1/reverse", "/cash/adjustments", "/parts/p1/adjust"];
   it.each(money)("money post %s: double tap and retry-after-offline reuse one key, a new entry after success gets a new one", async (path) => {
     const keys: string[] = [];
     const f = vi.fn(async (_u: string, init: RequestInit) => {

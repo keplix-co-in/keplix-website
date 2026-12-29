@@ -194,6 +194,7 @@ export const HI_ERRORS: Record<string, string> = {
   "This part number is already in stock. Open that part instead of adding it twice.": "यह पार्ट नंबर पहले से स्टॉक में है। दोबारा जोड़ने की जगह उसी पार्ट को खोलें।",
   "That supplier was not found": "वह सप्लायर नहीं मिला",
   "Could not make a barcode just now. Try again.": "अभी बारकोड नहीं बन पाया। फिर से कोशिश करें।",
+  "Amount is more than this supplier owes you": "रकम उससे ज़्यादा है जो सप्लायर पर आपका बाकी है",
   "Amount is more than is owed to this supplier": "रकम इस सप्लायर के बकाया से ज़्यादा है",
   "Paid amount is more than the bill total": "दी हुई रकम बिल से ज़्यादा है",
   "This supplier bill number is already entered": "सप्लायर का यह बिल नंबर पहले से डाला हुआ है",

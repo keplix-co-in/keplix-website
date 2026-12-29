@@ -53,7 +53,7 @@ export const HI_LISTS: Record<string, string> = {
   "Closed the day": "दिन का हिसाब बंद किया",
   "Deleted an expense": "खर्च हटाया",
   "Adjusted stock": "स्टॉक ठीक किया",
-  "Paid a supplier": "सप्लायर को पैसे दिए",
+  "Paid a supplier": "सप्लायर को पैसे दिए", "Supplier paid money back": "सप्लायर ने पैसे लौटाए",
   "Entered a purchase": "खरीद दर्ज की",
   "Took an advance": "एडवांस लिया",
   "Prefix": "प्रीफ़िक्स",

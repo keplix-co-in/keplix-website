@@ -222,7 +222,7 @@ export interface PurchaseBill {
   entryNo?: number | null; freightPaise?: number; roundOffPaise?: number; itemCount?: number; itemQty?: number;
 }
 export interface SupplierPayment { id: string; supplierId: string; purchaseBillId?: string | null; amountPaise?: number; mode: PayMode; ref?: string | null; createdAt: string }
-export interface LedgerEntry { at: string; type: "bill"|"payment"|"debit_note"; id: string; label: string; note?: string | null; billNo?: string | null; entryNo?: number | null; mode?: PayMode | null; ref?: string | null; debitPaise?: number; creditPaise?: number; balancePaise?: number }
+export interface LedgerEntry { at: string; type: "bill"|"payment"|"debit_note"|"refund"; id: string; label: string; note?: string | null; billNo?: string | null; entryNo?: number | null; mode?: PayMode | null; ref?: string | null; debitPaise?: number; creditPaise?: number; balancePaise?: number }
 export interface SupplierDetail {
   supplier: Supplier; billedPaise?: number; paidPaise?: number; payablePaise?: number; supplierOwesPaise?: number;
   bills: PurchaseBill[]; payments: SupplierPayment[]; ledger: LedgerEntry[];
@@ -471,6 +471,8 @@ export const api = {
   addSupplier: (b: { name: string; phone?: string; gstin?: string; creditDays?: number; contactName?: string; address?: string; about?: string }) => request<{ supplier: Supplier }>("/suppliers", { method: "POST", body: body(b) }).then((r) => r.supplier),
   updateSupplier: (id: string, b: Partial<{ name: string; phone: string | null; gstin: string | null; creditDays: number | null; active: boolean; contactName: string | null; address: string | null; about: string | null }>) => request<{ supplier: Supplier }>(`/suppliers/${id}`, { method: "PATCH", body: body(b) }).then((r) => r.supplier),
   paySupplier: (id: string, b: { amountPaise: number; mode: PayMode; ref?: string; purchaseBillId?: string; tdsPaise?: number; paidOn?: string; note?: string }) => request<{ payment: SupplierPayment }>(`/suppliers/${id}/payments`, { method: "POST", body: body(b) }).then((r) => r.payment),
+  /** The supplier paid back money they owed us for returned goods. */
+  refundSupplier: (id: string, b: { amountPaise: number; mode: PayMode; ref?: string; paidOn?: string; note?: string }) => request<{ payment: SupplierPayment }>(`/suppliers/${id}/refunds`, { method: "POST", body: body(b) }).then((r) => r.payment),
   purchases: (p: { supplierId?: string; from?: string; to?: string } = {}) => request<{ purchases: PurchaseBill[] }>(`/purchases${qs(p)}`).then((r) => r.purchases),
   purchase: (id: string) => request<{ purchase: PurchaseBill }>(`/purchases/${id}`).then((r) => r.purchase),
   createReturn: (b: { supplierId: string; noteNo: string; reason: string; lines: { partId: string; qty: number }[]; purchaseBillId?: string }) => request<{ return: { supplierId: string; noteNo: string; pieces: number; lines: number; creditPaise?: number; supplierOwesPaise?: number } }>("/purchases/returns", { method: "POST", body: body(b) }).then((r) => r.return),
