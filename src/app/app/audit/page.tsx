@@ -1,61 +1,16 @@
 "use client";
-import { useT, tk, translate } from "@/lib/i18n";
+import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { teamApi, type AuditKind, type AuditRow } from "@/lib/team";
+import { teamApi, type AuditKind } from "@/lib/team";
 import { useCan, useMe } from "@/hooks/useMe";
-import { formatPaise } from "@/lib/money";
-import { PLAN_NAMES } from "@/lib/plans";
+import { about, byWhom, change, sentence } from "@/lib/auditText";
 import { todayIST } from "@/lib/dates";
 import { Button, EmptyState, ErrorState, Field, Loading, NoAccess, PageHeader, Select } from "@/components/ui";
 import { downloadCsv } from "@/components/reports";
 
 const KINDS: [AuditKind | "all", string][] = [["all", tk("All actions")], ["money", tk("Money and discounts")], ["staff", tk("Roles and staff")], ["settings", tk("Garage settings")], ["payments", tk("Payments confirmed")], ["logins", tk("Logins")]];
 const RANGE: [string, string][] = [["7", tk("Last 7 days")], ["today", tk("Today")], ["30", tk("Last 30 days")], ["365", tk("This year")]];
-const LABEL: Record<string, string> = {
-  "estimate.discount": tk("Gave a discount"), "bill.cancel": tk("Cancelled a bill"), "payment.confirm": tk("Confirmed UPI payment"), "payment.reject": tk("Rejected a UPI payment"), "payment.note": tk("Added a note to a payment"),
-  "role.update": tk("Changed a role permission"), "role.create": tk("Created a role"), "role.delete": tk("Deleted a role"), "role.reset": tk("Reset a role to its preset"),
-  "staff.create": tk("Added a staff member"), "staff.role_change": tk("Changed someone's role"), "staff.active_change": tk("Changed someone's access"), "staff.profile_change": tk("Changed pay or details"),
-  "garage.edit": tk("Changed the garage profile"), "settings.invoice.edit": tk("Changed invoice settings"), "settings.payment.edit": tk("Changed payment settings"), "settings.jobs.edit": tk("Changed job settings"), "settings.security.edit": tk("Changed security settings"), "settings.data.edit": tk("Changed data settings"), "settings.integrations.edit": tk("Changed integrations"), "settings.branches.edit": tk("Changed branches"), "privacy.export": tk("Exported a customer's data"), "privacy.erase": tk("Erased a customer's details"), "customer.import": tk("Imported customers"), "garage.bill_number": tk("Changed the next bill number"), "auth.login": tk("Logged in"), "attendance.past_change": tk("Changed a past day's attendance"),
-  "cash.close": tk("Closed the day"), "expense.delete": tk("Deleted an expense"), "stock.adjust": tk("Adjusted stock"), "supplier.payment": tk("Paid a supplier"), "supplier.refund": tk("Supplier paid money back"), "purchase.create": tk("Entered a purchase"), "job.advance": tk("Took an advance"),
-  "platform.plan": tk("KEPLIX changed your plan"), "platform.trial": tk("KEPLIX extended your trial"), "platform.payment": tk("KEPLIX confirmed your plan payment"), "platform.payment_refused": tk("KEPLIX could not find your plan payment"), "platform.payment_refund": tk("KEPLIX refunded your plan payment"), "platform.refund_declined": tk("KEPLIX declined a plan refund"),
-  "settings.plan_payment": tk("Sent a plan payment for checking"), "settings.plan_refund": tk("Asked for a plan refund"),
-};
-const FIELD: Record<string, string> = { upiId: tk("UPI ID"), name: tk("Name"), phone: tk("Phone"), gstType: tk("GST type"), gstin: tk("GSTIN"), invoicePrefix: tk("Prefix"), nextBillNumber: tk("Next bill"), status: tk("Status"), active: tk("Access"), permissions: tk("Permissions"), roleId: tk("Role"), discountPaise: tk("Discount"), salaryPaise: tk("Salary"), title: tk("Title"), plan: tk("Plan"), trialEndsAt: tk("Trial ends"), planEndsAt: tk("Plan ends"), amountPaise: tk("Amount"), utr: tk("UTR"), ref: tk("Reference"), reason: tk("Reason") };
-/** Changes KEPLIX staff made have no person from this garage behind them. */
-const byWhom = (r: AuditRow) => r.actor?.name ?? (r.action.startsWith("platform.") ? "KEPLIX" : null);
-const sentence = (a: string) => LABEL[a] ?? a.replace(/[._]/g, " ").replace(/^./, (c) => c.toUpperCase());
-/** Screen text is translated through `tr`; the CSV export leaves it out and stays English. */
-type Tr = (en: string, vars?: Record<string, string | number>) => string;
-const english: Tr = (en, vars) => translate("en", en, vars);
-const val = (k: string, v: unknown, tr: Tr): string => {
-  if (v === null || v === undefined || v === "") return tr("none");
-  if (/paise$/i.test(k) && typeof v === "number") return formatPaise(v);
-  if (k === "plan" && typeof v === "string") return tr(PLAN_NAMES[v] ?? v);
-  if ((k === "trialEndsAt" || k === "planEndsAt") && typeof v === "string") return new Date(v).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
-  if (typeof v === "boolean") return v ? tr("On") : tr("Off");
-  if (Array.isArray(v)) return v.length === 1 ? tr("1 item") : tr("{a} items", { a: v.length });
-  if (typeof v === "object") return JSON.stringify(v);
-  return String(v);
-};
-/** Changed fields only. One field shows just the values, several show "Field: value". A side with no record at all (something new, or removed) is left blank, not a row of "none". */
-function change(r: AuditRow, tr: Tr = english): { before: string; after: string } | null {
-  const b = (r.before && typeof r.before === "object" ? r.before : {}) as Record<string, unknown>;
-  const a = (r.after && typeof r.after === "object" ? r.after : {}) as Record<string, unknown>;
-  const keys = Array.from(new Set([...Object.keys(b), ...Object.keys(a)])).filter((k) => JSON.stringify(b[k]) !== JSON.stringify(a[k]));
-  if (keys.length === 0) return null;
-  const noBefore = Object.keys(b).length === 0, noAfter = Object.keys(a).length === 0;
-  if (keys.length === 1 && keys[0] !== "permissions") return { before: noBefore ? "" : val(keys[0]!, b[keys[0]!], tr), after: noAfter ? "" : val(keys[0]!, a[keys[0]!], tr) };
-  if (keys.length === 1) {
-    const bp = (b.permissions as string[] | undefined) ?? [], ap = (a.permissions as string[] | undefined) ?? [];
-    const added = ap.filter((p) => !bp.includes(p)), removed = bp.filter((p) => !ap.includes(p));
-    return { before: removed.length ? `${tr("Off")}: ${removed.join(", ")}` : tr("No change"), after: added.length ? `${tr("On")}: ${added.join(", ")}` : tr("No change") };
-  }
-  const f = (o: Record<string, unknown>) => keys.map((k) => `${tr(FIELD[k] ?? k)}: ${val(k, o[k], tr)}`).join(", ");
-  return { before: noBefore ? "" : f(b), after: noAfter ? "" : f(a) };
-}
-/** The server names a plan payment by its table and part of its id, which means nothing to a garage. */
-const about = (r: AuditRow, tr: Tr = english) => (r.entity === "PlanPayment" || r.target.startsWith("PlanPayment") ? tr("Plan payment") : r.target);
 const ist = (iso: string) => new Date(iso);
 const dayLabel = (iso: string) => {
   const d = new Date(ist(iso).getTime() + 5.5 * 3600000).toISOString().slice(0, 10);

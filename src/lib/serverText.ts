@@ -14,6 +14,8 @@ export const SERVER_PATTERNS = [
   tk("For J-{a}"), tk("sent {a} h ago"), tk("by {a}"), tk("By {a}"),
   tk("Due in {a} days"), tk("Overdue {a} days"), tk("Every {a} months or {b} km"), tk("last {a}"), tk("now {a} km"), tk("Not visited in {a} months"),
   tk("This file is for GSTIN {a}, not for your garage"), tk("Only a garage on Regular GST can claim GST on purchases"),
+  // entries in the daily hisab
+  tk("Bill #{a}"), tk("Advance, {a}"), tk("Advance returned, {a}"), tk("Money back from {a}"),
 ];
 /** Whole texts the server sends as they are. Listed here so the Hindi test finds a missing one. */
 export const SERVER_TEXTS = [
@@ -39,6 +41,8 @@ export const SERVER_TEXTS = [
   tk("The customer"), tk("A customer"), tk("A mechanic"), tk("Someone"), tk("someone"), tk("Waiting for the manager to approve"), tk("Open the ledger and send a reminder"),
   tk("A role was added"), tk("A role was removed"), tk("Role permission changed"),
   tk("Send reminder"), tk("Approve part"), tk("Open"), tk("Check UTR"), tk("Open ledger"), tk("Open job"), tk("Resend invite"), tk("See plan"), tk("Audit log"),
+  // entries in the daily hisab
+  tk("Owner put money in"), tk("Owner took money out"), tk("Opening cash"), tk("Sent to bank"), tk("Expense"), tk("Supplier"),
 ];
 
 const NOBODY = new Set(["The customer", "A customer", "A mechanic", "Someone", "someone"]);

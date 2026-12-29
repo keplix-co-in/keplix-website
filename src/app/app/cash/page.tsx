@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { serverText } from "@/lib/serverText";
 import { useCan, useMe } from "@/hooks/useMe";
 import { shiftDay, todayIST } from "@/lib/dates";
 import { closingNote, missedDay, takings } from "@/lib/hisab";
@@ -121,7 +122,7 @@ export default function Cash() {
               {(d.movements?.length ?? 0) > 0 && (
                 <details className="text-[15px]">
                   <summary className="min-h-11 cursor-pointer content-center font-semibold">{tr("See every cash entry")} ({d.movements.length})</summary>
-                  {d.movements.map((m, i) => <div key={`${m.type}-${m.id}-${i}`} className={row}><span className="min-w-0 break-words">{tr(m.label)}</span><span className={`tabular-nums ${m.amountPaise < 0 ? "text-bad" : ""}`}>{sign(m.amountPaise)}</span></div>)}
+                  {d.movements.map((m, i) => <div key={`${m.type}-${m.id}-${i}`} className={row}><span className="min-w-0 break-words">{m.type === "expense" ? tr(m.label) : serverText(tr, m.label)}</span><span className={`tabular-nums ${m.amountPaise < 0 ? "text-bad" : ""}`}>{sign(m.amountPaise)}</span></div>)}
                 </details>
               )}
             </Section>

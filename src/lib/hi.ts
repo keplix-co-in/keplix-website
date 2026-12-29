@@ -1,3 +1,4 @@
+import { HI_AUDIT } from "./hiAudit";
 import { HI_BILLS } from "./hiBills";
 import { HI_JOBS } from "./hiJobs";
 import { HI_APP1 } from "./hiApp1";
@@ -258,4 +259,4 @@ const HI_BASE: Record<string, string> = {
   "Tell the customer it is ready": "ग्राहक को बताएँ कि गाड़ी तैयार है",
 };
 
-export const HI: Record<string, string> = { ...HI_ERRORS, ...HI_LISTS, ...HI_BILLS, ...HI_JOBS, ...HI_APP1, ...HI_APP2, ...HI_APP3, ...HI_APP4, ...HI_BASE, ...HI_FIXES, ...HI_HISAB, ...HI_PLANS, ...HI_SETUP, ...HI_REST, ...HI_REPORTS, ...HI_EXPORT, ...HI_SERVER };
+export const HI: Record<string, string> = { ...HI_AUDIT, ...HI_ERRORS, ...HI_LISTS, ...HI_BILLS, ...HI_JOBS, ...HI_APP1, ...HI_APP2, ...HI_APP3, ...HI_APP4, ...HI_BASE, ...HI_FIXES, ...HI_HISAB, ...HI_PLANS, ...HI_SETUP, ...HI_REST, ...HI_REPORTS, ...HI_EXPORT, ...HI_SERVER };
