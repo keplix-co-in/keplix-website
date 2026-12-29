@@ -11,6 +11,7 @@ export const HI_REST: Record<string, string> = {
   "Prices, bills and customer phone numbers are only shown to roles that have them. Ask the owner if you need access.": "दाम, बिल और ग्राहक के फ़ोन नंबर सिर्फ़ उन्हीं को दिखते हैं जिनके रोल में इसकी इजाज़त है। ज़रूरत हो तो मालिक से कहें।",
   "Sign out": "साइन आउट",
   "Saved. {a} parts added to stock.": "सेव हुआ। {a} पार्ट स्टॉक में जुड़े।", "{a} added to what you owe.": "{a} आपके बकाया में जुड़ा।", "Paid.": "पैसा दे दिया।",
+  "{a} came off for goods you returned.": "लौटाए माल के {a} घटे।", "The supplier now owes you {a}. It comes off your next bill from them.": "अब सप्लायर पर आपके {a} बाक़ी हैं। यह इनके अगले बिल से घटेगा।",
   "Saved. {a} parts taken off the shelf. Ask the supplier for a credit note.": "सेव हुआ। {a} पार्ट स्टॉक से हटे। सप्लायर से क्रेडिट नोट माँगें।",
   "The total is added to what you owe {a}. Pay it under Suppliers, below.": "पूरी रकम {a} के बकाया में जुड़ेगी। नीचे सप्लायर में जाकर चुकाएँ।",
   "Jobs done each week.": "हर हफ़्ते पूरे हुए जॉब।",

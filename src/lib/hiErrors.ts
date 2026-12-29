@@ -187,6 +187,8 @@ export const HI_ERRORS: Record<string, string> = {
   "You cannot reset your own PIN": "आप अपना PIN यहाँ से नहीं बदल सकते",
   "You cannot reset the PIN of someone who manages staff or roles": "जो स्टाफ़ या रोल संभालते हैं, उनका PIN आप नहीं बदल सकते",
   "An advance cannot be dated in the future": "एडवांस की तारीख़ आगे की नहीं हो सकती",
+  "There is nothing to pay for this month yet. Mark the attendance first": "इस महीने अभी कुछ देना नहीं है। पहले हाज़िरी लगाएँ",
+  "An advance changed just now. Refresh the page and try again": "अभी एडवांस बदला है। पेज रिफ़्रेश करके फिर कोशिश करें",
   "This salary is already marked paid": "यह सैलरी पहले ही दी हुई लिखी है",
   // stock and suppliers
   "This part number is already in stock. Open that part instead of adding it twice.": "यह पार्ट नंबर पहले से स्टॉक में है। दोबारा जोड़ने की जगह उसी पार्ट को खोलें।",
@@ -198,7 +200,7 @@ export const HI_ERRORS: Record<string, string> = {
   "This purchase bill is already cancelled": "यह ख़रीद बिल पहले से कैंसल है",
   "This bill is already paid (fully or partly), so it cannot be cancelled. Return the goods to the supplier instead.": "इस बिल का पूरा या कुछ पैसा दिया जा चुका है, इसलिए यह कैंसल नहीं हो सकता। इसकी जगह सामान सप्लायर को लौटाएँ।",
   "You cannot return more than was bought on that bill (earlier returns count).": "उस बिल पर जितना ख़रीदा, उससे ज़्यादा नहीं लौटा सकते (पहले लौटाया हुआ भी गिना जाता है)।",
-  "That credit is more than is still owed to this supplier": "यह रकम इस सप्लायर के बकाया से ज़्यादा है",
+  "That credit is more than these goods are worth and more than is still owed to this supplier": "यह रकम इस माल की कीमत और इस सप्लायर के बकाया, दोनों से ज़्यादा है",
   // reports
   "GSTR-1 is only for a Regular GST garage with its GSTIN saved in Settings": "GSTR-1 सिर्फ़ रेगुलर GST वाले गैराज के लिए है, जिसका GSTIN सेटिंग में सेव हो",
   "Start at most 2 months before the month": "ज़्यादा से ज़्यादा 2 महीने पहले से शुरू करें",

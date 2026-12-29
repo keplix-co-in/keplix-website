@@ -33,6 +33,7 @@ export default function Payroll() {
   const s = q.data; const t = s.totals;
   const by = tr(MODES.find((m) => m[0] === mode)![1]);
   const asked = s.rows.find((r) => r.membershipId === ask && !r.paid);
+  const toPay = s.rows.filter((r) => !r.paid && !r.nothingToPay).length;
   const slip = async (r: PayRow) => {
     const text = tr("Namaste {a}, your {b} salary: pay {c}, incentive {d}, advance cut {e}. Net {f}.", { a: r.name.split(" ")[0], b: monthName(month), c: formatPaise(r.payPaise), d: formatPaise(r.incentivePaise), e: formatPaise(r.advancePaise), f: formatPaise(r.netPaise) });
     window.open(waLink(r.phone, text), "_blank", "noopener");
@@ -49,7 +50,7 @@ export default function Payroll() {
       <TileGrid>
         <StatTile label={tr("Total net pay")} value={formatPaise(t.netPaise)} note={tr("{a} people, {b}", { a: s.rows.length, b: monthName(month) })} />
         <StatTile label={tr("Paid so far")} value={formatPaise(t.paidPaise)} note={tr("{a} of {b} paid", { a: t.paidCount, b: s.rows.length })} tone="in" />
-        <StatTile label={tr("Still to pay")} value={formatPaise(t.duePaise)} note={tr("{a} still to pay", { a: s.rows.length - t.paidCount })} />
+        <StatTile label={tr("Still to pay")} value={formatPaise(t.duePaise)} note={tr("{a} still to pay", { a: toPay })} />
         <StatTile label={tr("Advances cut")} value={formatPaise(t.advancesCutPaise)} note={t.laterAdvancesPaise ? tr("More advances are in later months.") : tr("Taken off this month's salary.")} />
       </TileGrid>
       <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -60,11 +61,11 @@ export default function Payroll() {
       {asked && (
         <section role="alertdialog" aria-labelledby="sure-h" aria-describedby="sure-d" onKeyDown={(e) => { if (e.key === "Escape" && !pay.isPending) setAsk(null); }} className="flex flex-col gap-3 rounded-2xl border border-line-strong bg-white p-5">
             <h2 id="sure-h" className="m-0 font-sans text-[17px] font-[650] tracking-normal">{tr("Are you sure?")}</h2>
-            <p id="sure-d" className="m-0 text-[15px]">{tr("Mark {a} as paid to {b} by {c} for {d}?", { a: formatPaise(asked.netPaise), b: asked.name, c: by, d: `${monthName(month)} ${month.slice(0, 4)}` })}</p>
-            <p className="m-0 text-sm text-ink-2">{mode === "cash" ? tr("It is added to Expenses and goes out of the cash drawer. It cannot be undone.") : tr("It is added to Expenses. It cannot be undone. KEPLIX does not send the money; pay it yourself first.")}</p>
+            <p id="sure-d" className="m-0 text-[15px]">{asked.netPaise <= 0 ? tr("Close {a} salary for {b}? The advance covers it, so there is nothing to pay.", { a: `${monthName(month)} ${month.slice(0, 4)}`, b: asked.name }) : tr("Mark {a} as paid to {b} by {c} for {d}?", { a: formatPaise(asked.netPaise), b: asked.name, c: by, d: `${monthName(month)} ${month.slice(0, 4)}` })}</p>
+            <p className="m-0 text-sm text-ink-2">{asked.netPaise <= 0 ? (asked.carriedPaise ? tr("{a} of the advance is left. It is taken from the next salary. This cannot be undone.", { a: formatPaise(asked.carriedPaise) }) : tr("This cannot be undone.")) : mode === "cash" ? tr("It is added to Expenses and goes out of the cash drawer. It cannot be undone.") : tr("It is added to Expenses. It cannot be undone. KEPLIX does not send the money; pay it yourself first.")}</p>
             {pay.error && <ErrorNote error={pay.error} />}
             <div className="flex flex-wrap gap-2">
-              <Button autoFocus disabled={pay.isPending} onClick={() => pay.mutate(asked.membershipId)}>{pay.isPending ? tr("Saving…") : tr("Yes, mark paid")}</Button>
+              <Button autoFocus disabled={pay.isPending} onClick={() => pay.mutate(asked.membershipId)}>{pay.isPending ? tr("Saving…") : asked.netPaise <= 0 ? tr("Yes, close it") : tr("Yes, mark paid")}</Button>
               <Button variant="ghost" disabled={pay.isPending} onClick={() => setAsk(null)}>{tr("Go back")}</Button>
             </div>
         </section>
@@ -78,12 +79,13 @@ export default function Payroll() {
           { header: "Rate", right: true, w: "100px", cell: (r) => formatPaise(r.ratePaise) + (r.type === "daily" ? "/day" : "") },
           { header: "Pay", right: true, w: "100px", cell: (r) => formatPaise(r.payPaise) },
           { header: "Incentive", right: true, w: "90px", cell: (r) => (r.incentivePaise ? formatPaise(r.incentivePaise) : "-") },
-          { header: "Advance", right: true, w: "90px", cell: (r) => (r.advancePaise ? formatPaise(-r.advancePaise) : "-") },
+          { header: "Advance", right: true, w: "90px", cell: (r) => <span className="flex flex-col items-end"><span>{r.advancePaise ? formatPaise(-r.advancePaise) : "-"}</span>{!!r.carriedPaise && <span className="text-[12px] text-muted">{tr("{a} still to cut", { a: formatPaise(r.carriedPaise) })}</span>}</span> },
           { header: "Net pay", right: true, w: "110px", cell: (r) => <b>{formatPaise(r.netPaise)}</b> },
           { header: "Status", w: "minmax(0,1.3fr)", cell: (r) => (
             <span className="flex flex-col items-start gap-1">
               {r.paid ? <span className="rounded-full bg-[#d8f3e1] px-2.5 py-0.5 text-[13px] font-semibold text-[#135c32]">{tr("Paid by {a}", { a: r.paid.mode.toUpperCase() })}</span>
-                : !locked && <Button size="sm" disabled={pay.isPending} onClick={() => { pay.reset(); setAsk(r.membershipId); }}>{tr("Mark paid by")} {by}</Button>}
+                : r.nothingToPay ? <span className="text-[13px] text-muted">{tr("Nothing to pay")}</span>
+                : !locked && <Button size="sm" disabled={pay.isPending} onClick={() => { pay.reset(); setAsk(r.membershipId); }}>{r.netPaise <= 0 ? tr("Close, advance covers it") : <>{tr("Mark paid by")} {by}</>}</Button>}
               <button type="button" className="text-[13px] font-semibold underline" onClick={() => slip(r)}>{tr("Share payslip")}</button>
             </span>) },
         ]} />

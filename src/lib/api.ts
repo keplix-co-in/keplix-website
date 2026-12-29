@@ -212,7 +212,7 @@ export interface PartDetail {
 }
 export type PayMode = "cash"|"upi"|"bank"|"cheque";
 /** payablePaise is absent without stock.costs. */
-export interface Supplier { id: string; name: string; phone?: string | null; gstin?: string | null; creditDays?: number | null; active: boolean; payablePaise?: number; contactName?: string | null; address?: string | null; about?: string | null }
+export interface Supplier { id: string; name: string; phone?: string | null; gstin?: string | null; creditDays?: number | null; active: boolean; payablePaise?: number; /** Credit left with them after a return; comes off the next bill. */ supplierOwesPaise?: number; contactName?: string | null; address?: string | null; about?: string | null }
 export interface SupplierSummary { month: string; payablePaise?: number; billedMonthPaise?: number; billsMonth?: number; paidMonthPaise?: number; paymentsMonth?: number }
 export interface PurchaseLine { id: string; partId: string; qty: number; ratePaise?: number; gstRate: number; totalPaise?: number; part?: { id: string; name: string; unit: string } }
 /** Every *Paise key is absent without stock.costs. */
@@ -222,9 +222,9 @@ export interface PurchaseBill {
   entryNo?: number | null; freightPaise?: number; roundOffPaise?: number; itemCount?: number; itemQty?: number;
 }
 export interface SupplierPayment { id: string; supplierId: string; purchaseBillId?: string | null; amountPaise?: number; mode: PayMode; ref?: string | null; createdAt: string }
-export interface LedgerEntry { at: string; type: "bill"|"payment"; id: string; label: string; billNo?: string | null; entryNo?: number | null; mode?: PayMode | null; ref?: string | null; debitPaise?: number; creditPaise?: number; balancePaise?: number }
+export interface LedgerEntry { at: string; type: "bill"|"payment"|"debit_note"; id: string; label: string; note?: string | null; billNo?: string | null; entryNo?: number | null; mode?: PayMode | null; ref?: string | null; debitPaise?: number; creditPaise?: number; balancePaise?: number }
 export interface SupplierDetail {
-  supplier: Supplier; billedPaise?: number; paidPaise?: number; payablePaise?: number;
+  supplier: Supplier; billedPaise?: number; paidPaise?: number; payablePaise?: number; supplierOwesPaise?: number;
   bills: PurchaseBill[]; payments: SupplierPayment[]; ledger: LedgerEntry[];
   partsSupplied: { partId: string; name: string; lastAt: string; ratePaise?: number; prevRatePaise?: number | null }[];
 }
@@ -473,8 +473,8 @@ export const api = {
   paySupplier: (id: string, b: { amountPaise: number; mode: PayMode; ref?: string; purchaseBillId?: string; tdsPaise?: number; paidOn?: string; note?: string }) => request<{ payment: SupplierPayment }>(`/suppliers/${id}/payments`, { method: "POST", body: body(b) }).then((r) => r.payment),
   purchases: (p: { supplierId?: string; from?: string; to?: string } = {}) => request<{ purchases: PurchaseBill[] }>(`/purchases${qs(p)}`).then((r) => r.purchases),
   purchase: (id: string) => request<{ purchase: PurchaseBill }>(`/purchases/${id}`).then((r) => r.purchase),
-  createReturn: (b: { supplierId: string; noteNo: string; reason: string; lines: { partId: string; qty: number }[]; purchaseBillId?: string }) => request<{ return: { supplierId: string; noteNo: string; pieces: number; lines: number; creditPaise?: number } }>("/purchases/returns", { method: "POST", body: body(b) }).then((r) => r.return),
-  createPurchase: (b: PurchaseInput) => request<{ purchase: PurchaseBill }>("/purchases", { method: "POST", body: body(b) }).then((r) => r.purchase),
+  createReturn: (b: { supplierId: string; noteNo: string; reason: string; lines: { partId: string; qty: number }[]; purchaseBillId?: string }) => request<{ return: { supplierId: string; noteNo: string; pieces: number; lines: number; creditPaise?: number; supplierOwesPaise?: number } }>("/purchases/returns", { method: "POST", body: body(b) }).then((r) => r.return),
+  createPurchase: (b: PurchaseInput) => request<{ purchase: PurchaseBill & { creditUsedPaise?: number } }>("/purchases", { method: "POST", body: body(b) }).then((r) => r.purchase),
   expenses: (p: { from?: string; to?: string; categoryId?: string } = {}) => request<ExpenseList>(`/expenses${qs(p)}`),
   /** May answer pendingApproval (manager above the limit) instead of an expense. */
   createExpense: (b: ExpenseInput) => request<{ expense?: Expense; pendingApproval?: { requestId: string } }>("/expenses", { method: "POST", body: body(b) }),

@@ -36,6 +36,24 @@ describe("Jobs board columns", () => {
   });
 });
 
+describe("Salary sheet with nothing to hand over", () => {
+  const base = { phone: null, role: "Mechanic", type: "daily", ratePaise: 100000, incentivePaise: 0, netPaise: 0, paid: null };
+  it("no button when nothing was earned; a salary eaten by the advance is closed, not paid", async () => {
+    vi.spyOn(team2, "sheet").mockResolvedValue({ month: "2026-12", workingDays: 27, totals: { netPaise: 0, paidPaise: 0, duePaise: 0, paidCount: 0, advancesCutPaise: 100000, laterAdvancesPaise: 0 }, rows: [
+      { ...base, membershipId: "a", name: "Ravi", days: 0, payPaise: 0, advancePaise: 0, carriedPaise: 0, nothingToPay: true },
+      { ...base, membershipId: "b", name: "Imran", days: 1, payPaise: 100000, advancePaise: 100000, carriedPaise: 200000, nothingToPay: false }] } as never);
+    show(<Payroll />);
+    expect(await screen.findByText("Nothing to pay")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Mark paid by/ })).toBeNull();
+    expect(screen.getByText("1 still to pay")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close, advance covers it" }));
+    const box = screen.getByRole("alertdialog");
+    expect(box.textContent).toMatch(/nothing to pay.*₹2,000.*next salary/);
+    expect(box.textContent).not.toContain("Expenses");
+    expect(within(box).getByRole("button", { name: "Yes, close it" })).toBeTruthy();
+  });
+});
+
 describe("Salary sheet", () => {
   const row = { membershipId: "m2", name: "Imran Khan", phone: "9876543210", role: "Mechanic", type: "monthly", days: 25, ratePaise: 2500000, payPaise: 2500000, incentivePaise: 0, advancePaise: 200000, netPaise: 2300000, paid: null };
   const sheet = { month: "2026-12", workingDays: 27, rows: [row], totals: { netPaise: 2300000, paidPaise: 0, duePaise: 2300000, paidCount: 0, advancesCutPaise: 200000, laterAdvancesPaise: 0 } };

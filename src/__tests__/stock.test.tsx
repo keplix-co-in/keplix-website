@@ -95,6 +95,17 @@ describe("Suppliers page", () => {
     expect(screen.queryByText("You owe")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Pay" })).not.toBeInTheDocument();
   });
+  it("goods returned after every bill is paid show as money the supplier owes, not as a payment", async () => {
+    perms.list = owner; mocks.suppliers.mockResolvedValue([{ ...sup, payablePaise: 0, supplierOwesPaise: 360000 }]); mocks.supplierSummary.mockResolvedValue({ month: "2026-12", payablePaise: 0 });
+    mocks.supplier.mockResolvedValue({ supplier: sup, payablePaise: 0, supplierOwesPaise: 360000, bills: [], payments: [], partsSupplied: [], ledger: [{ at: "2026-12-04T00:00:00Z", type: "debit_note", id: "dn1", label: "Goods returned", note: "RN-1", creditPaise: 360000, debitPaise: 0, balancePaise: -360000 }] });
+    wrap(<Suppliers />);
+    expect(await screen.findByText("Goods returned")).toBeInTheDocument();
+    expect(screen.getByText("RN-1")).toBeInTheDocument();
+    expect(screen.queryByText(/Payment by/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("Supplier owes you")).toHaveLength(2);
+    expect(screen.getByText(/₹3,600.* comes off your next bill/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pay" })).not.toBeInTheDocument();
+  });
 });
 
 describe("Buy parts page", () => {

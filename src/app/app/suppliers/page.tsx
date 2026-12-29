@@ -27,7 +27,7 @@ export default function Suppliers() {
   const sel = suppliers.find((s) => s.id === selId) ?? suppliers[0];
   const detail = useQuery({ queryKey: ["supplier", sel?.id], queryFn: () => api.supplier(sel!.id), enabled: allowed && !!sel });
   const owed = detail.data?.payablePaise;
-  const money = owed !== undefined;
+  const money = owed !== undefined; const owes = detail.data?.supplierOwesPaise ?? 0;
   const part = Math.min(500000, owed ?? 0); const payAmt = full ? owed ?? 0 : part;
   const pay = useMutation({
     mutationFn: () => api.paySupplier(sel!.id, { amountPaise: payAmt, mode: method }),
@@ -57,7 +57,7 @@ export default function Suppliers() {
           {suppliers.map((x) => { const on = x.id === sel?.id; return (
             <button key={x.id} type="button" aria-pressed={on} onClick={() => { setSelId(x.id); setPayOpen(false); setPaidMsg(""); }} className="flex cursor-pointer flex-col gap-1.5 rounded-xl border p-3.5 text-left text-ink" style={{ borderColor: on ? "var(--color-accent)" : "#e6e1d7", background: on ? "#fff8f2" : "#ffffff" }}>
               <span className="text-[15px] font-[650]">{x.name}</span><span className="text-[13px] tabular-nums text-ink-2">{x.phone ?? ""}</span>
-              {x.payablePaise !== undefined && <span className="flex justify-between text-sm"><span className="text-muted">{tr("You owe")}</span><span className="font-bold tabular-nums" style={{ color: x.payablePaise ? "#b42318" : "#135c32" }}>{formatPaise(x.payablePaise)}</span></span>}
+              {x.payablePaise !== undefined && <span className="flex justify-between text-sm"><span className="text-muted">{x.supplierOwesPaise ? tr("Supplier owes you") : tr("You owe")}</span><span className="font-bold tabular-nums" style={{ color: x.payablePaise ? "#b42318" : "#135c32" }}>{formatPaise(x.supplierOwesPaise || x.payablePaise)}</span></span>}
             </button>); })}
           {list.isSuccess && suppliers.length === 0 && <span className="text-[15px] text-ink-2">{tr("No supplier yet. Add one with + New supplier in the bill above.")}</span>}
         </section>
@@ -65,7 +65,7 @@ export default function Suppliers() {
           <section aria-labelledby="led-h" className={`${CARD} flex-[999_1_520px]`}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex flex-col gap-1"><h2 id="led-h" className="m-0 font-heading text-[22px] font-bold tracking-[-0.02em]">{sel.name}</h2><span className="text-sm text-ink-2">{[sel.about, sel.phone].filter(Boolean).join(" · ")}</span></div>
-              {money && <div className="flex flex-col items-end"><span className="text-[13px] text-muted">{tr("You owe")}</span><span className="font-heading text-[30px] font-bold tabular-nums" style={{ color: owed ? "#b42318" : "#135c32" }}>{formatPaise(owed)}</span></div>}
+              {money && <div className="flex flex-col items-end"><span className="text-[13px] text-muted">{owes ? tr("Supplier owes you") : tr("You owe")}</span><span className="font-heading text-[30px] font-bold tabular-nums" style={{ color: owed ? "#b42318" : "#135c32" }}>{formatPaise(owes || owed)}</span></div>}
             </div>
             <div className="flex flex-wrap gap-2.5">
               {call && <a href={`tel:+91${call.slice(-10)}`} className={btnClass("secondary")}>{tr("Call")}</a>}
@@ -90,11 +90,11 @@ export default function Suppliers() {
                 {rows.map((e) => (
                   <div role="row" key={`${e.type}-${e.id}`} className="grid items-center gap-2.5 border-t border-[#f0ece4] px-1 py-2.5 text-[15px]" style={{ gridTemplateColumns: cols }}>
                     <span role="cell" className="text-sm text-ink-2">{dShort(e.at)}</span>
-                    <span role="cell" className="flex flex-col"><span className="font-semibold">{e.type === "bill" ? tr("Purchase bill") : tr("Payment by {a}", { a: (e.mode ?? "").toUpperCase() })}</span><span className="font-mono text-[13px] text-muted">{e.type === "bill" ? e.billNo : e.ref ?? ""}</span></span>
+                    <span role="cell" className="flex flex-col"><span className="font-semibold">{e.type === "bill" ? tr("Purchase bill") : e.type === "debit_note" ? tr("Goods returned") : tr("Payment by {a}", { a: (e.mode ?? "").toUpperCase() })}</span><span className="font-mono text-[13px] text-muted">{e.type === "bill" ? e.billNo : e.type === "debit_note" ? e.note ?? "" : e.ref ?? ""}</span></span>
                     {money && <><span role="cell" className="text-right tabular-nums">{e.debitPaise ? formatPaise(e.debitPaise) : ""}</span><span role="cell" className="text-right tabular-nums text-[#15803d]">{e.creditPaise ? formatPaise(e.creditPaise) : ""}</span><span role="cell" className="text-right font-[650] tabular-nums">{formatPaise(e.balancePaise)}</span></>}
                   </div>))}</>); })()}
             </div></div>
-            {money && (owed ?? 0) <= 0 && detail.isSuccess && <span className="text-sm font-semibold text-[#135c32]">{tr("Nothing due. All bills are paid.")}</span>}
+            {money && (owed ?? 0) <= 0 && detail.isSuccess && <span className="text-sm font-semibold text-[#135c32]">{owes ? tr("Nothing due. {a} for returned goods comes off your next bill from them.", { a: formatPaise(owes) }) : tr("Nothing due. All bills are paid.")}</span>}
           </section>)}
       </div>
       <p className={FOOT_NOTE}>{tr("Only Owner and Accountant see supplier money. The Manager sees the suppliers and their bills without any amount.")}</p>
