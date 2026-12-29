@@ -1,5 +1,6 @@
 "use client";
 import { useT, tk } from "@/lib/i18n";
+import { serverText } from "@/lib/serverText";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -36,7 +37,7 @@ export default function DuplicatesPage() {
       <div className="flex flex-wrap items-start gap-5">
         <Card title={tr("Possible duplicates")} className="flex-[1_1_300px]">
           <span className="text-sm text-ink-2">{tr("{a} pairs found. We match by phone number or a similar name. Same phone is almost always the same person.", { a: groups.length })}</span>
-          {groups.map((g) => <button key={g.a + g.b} type="button" aria-pressed={sel?.a === g.a && sel?.b === g.b} onClick={() => { setSel({ a: g.a, b: g.b }); setPicks({}); setMsg(""); }} className="flex cursor-pointer flex-col items-start rounded-xl border border-line bg-white p-3 text-left font-[inherit]"><span className="font-semibold">{g.title}</span><span className="text-[13px] text-muted">{g.why}</span></button>)}
+          {groups.map((g) => <button key={g.a + g.b} type="button" aria-pressed={sel?.a === g.a && sel?.b === g.b} onClick={() => { setSel({ a: g.a, b: g.b }); setPicks({}); setMsg(""); }} className="flex cursor-pointer flex-col items-start rounded-xl border border-line bg-white p-3 text-left font-[inherit]"><span className="font-semibold">{g.title}</span><span className="text-[13px] text-muted">{serverText(tr, g.why)}</span></button>)}
           {groups.length === 0 && <span className="text-sm">{tr("No duplicates found. Nice.")}</span>}
           <span className="text-sm text-ink-2">{tr("Adding many at once?")} <Link href="/app/customers/import" className="font-semibold">{tr("Import customers")}</Link>.</span>
         </Card>

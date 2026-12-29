@@ -25,7 +25,7 @@ export function Topbar({ canNewJob, placeholder }: { canNewJob: boolean; placeho
   }, []);
 
   return (
-    <div className="flex items-center gap-2 border-b border-line bg-white px-4 md:flex-wrap md:gap-3 py-3 md:px-8">
+    <div className="flex items-center gap-2 border-b border-line bg-white px-4 md:flex-wrap md:gap-3 py-3 md:px-8 print:hidden">
       <form role="search" onSubmit={(e) => { e.preventDefault(); if (q.trim()) router.push(`/app/search?q=${encodeURIComponent(q.trim())}`); }}
         className="flex min-h-11 min-w-0 max-w-[520px] flex-1 md:flex-[1_1_320px] items-center gap-2 rounded-xl border border-line bg-sunken px-3">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5f594f" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" /></svg>

@@ -15,6 +15,7 @@ export const SERVER_PATTERNS = [
   tk("Due in {a} days"), tk("Overdue {a} days"), tk("Every {a} months or {b} km"), tk("last {a}"), tk("now {a} km"), tk("Not visited in {a} months"),
   tk("This file is for GSTIN {a}, not for your garage"), tk("Only a garage on Regular GST can claim GST on purchases"),
   // entries in the daily hisab
+  tk("Same phone {a}"),
   tk("Bill #{a}"), tk("Advance, {a}"), tk("Advance returned, {a}"), tk("Money back from {a}"),
 ];
 /** Whole texts the server sends as they are. Listed here so the Hindi test finds a missing one. */
@@ -29,6 +30,8 @@ export const SERVER_TEXTS = [
   tk("30 days and again 7 days before the policy ends. Needs the insurance date on the vehicle."),
   tk("15 days before the pollution certificate ends, once. Needs the PUC date on the vehicle."),
   tk("Every 40,000 km or 4 years, from the last tyre job."), tk("Due by km"), tk("Due today"),
+  // possible duplicate customers
+  tk("Similar name, different phones"),
   // customer groups
   tk("Company customers"), tk("People"), tk("Has dues"), tk("Type is Company"), tk("Type is Person"), tk("Type is company"), tk("Type is person"),
   tk("Owes us money"), tk("No dues"), tk("Last visit is more than 6 months ago"),

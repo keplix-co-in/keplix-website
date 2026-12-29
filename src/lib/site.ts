@@ -7,6 +7,8 @@ export const SHARE_IMAGE = [{ url: "/share.png", width: 1200, height: 630, alt: 
 
 export const COMPANY = "Keplix Private Limited";
 export const ADDRESS = "9/2659, Kailash Nagar, Gandhi Nagar, Delhi 110031";
+/** Company registration number (CIN). Indian company law asks for it on the company website. */
+export const CIN = "U74909DL2024PTC433827";
 export const SUPPORT_EMAIL = "support@keplix.co.in";
 export const PRIVACY_EMAIL = "privacy@keplix.co.in";
 

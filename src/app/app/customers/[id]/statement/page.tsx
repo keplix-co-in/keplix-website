@@ -25,7 +25,7 @@ export default function CustomerStatement({ params }: { params: Promise<{ id: st
   const s = q.data; if (!s) return <Page><ErrorNote error={q.error} /></Page>;
   return (
     <Page>
-      <style>{tr("@media print{aside,header,nav,.no-print{display:none!important}main{padding:0!important}body{background:#fff!important}}")}</style>
+      <style>{tr("@page{size:A4;margin:10mm}@media print{aside,header,nav,.no-print{display:none!important}main{padding:0!important}body{background:#fff!important}}")}</style>
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Link href={`/app/customers/${id}`} className="text-sm font-semibold">{tr("Back to {a}", { a: s.customer.name })}</Link>
         <div className="flex flex-wrap items-center gap-2">
@@ -35,10 +35,11 @@ export default function CustomerStatement({ params }: { params: Promise<{ id: st
         </div>
       </div>
       <article className="mx-auto flex w-full max-w-[794px] flex-col gap-6 rounded-2xl border border-line bg-white p-10 print:border-0 print:p-0">
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-ink pb-4">
+        {/* a div, not <header>: the print CSS hides every header */}
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-ink pb-4">
           <GarageHead g={me?.garage} title={english("Statement of account")} />
           <div className="text-right text-sm"><div className="font-semibold">{s.customer.companyName ?? s.customer.name}</div>{s.customer.gstin && <div className="text-ink-2">{english("GSTIN {a}", { a: s.customer.gstin })}</div>}<div className="text-ink-2">{s.from ? d8(s.from) : english("Start")} {english("to")} {s.to ? d8(s.to) : "today"}</div></div>
-        </header>
+        </div>
         <table className="w-full border-collapse text-sm">
           <thead><tr className="border-b border-ink text-left text-xs uppercase tracking-wide"><th className="py-2">{english("Date")}</th><th>{english("Details")}</th><th className="text-right">{english("Billed")}</th><th className="text-right">{english("Paid")}</th><th className="text-right">{english("Balance")}</th></tr></thead>
           <tbody>{s.lines.map((l, i) => <tr key={i} className="border-b border-[#f0ece4]"><td className="py-2">{d8(l.date)}</td><td>{l.ref}{l.method ? ` (${l.method})` : ""}</td><td className="text-right tabular-nums">{l.debitPaise ? formatPaise(l.debitPaise) : ""}</td><td className="text-right tabular-nums">{l.creditPaise ? formatPaise(l.creditPaise) : ""}</td><td className="text-right tabular-nums">{formatPaise(l.balancePaise)}</td></tr>)}</tbody>

@@ -23,7 +23,7 @@ export default function GroupsPage() {
   const rules = [f.type !== "any" && { field: "type_is", value: f.type }, f.ud !== "any" && { field: "has_udhaar", value: f.ud }, f.visit !== "any" && { field: "last_visit_days", value: String(Number(f.visit) * 30) }].filter(Boolean) as { field: string; value: string }[];
   const live = useQuery({ queryKey: ["crm", "segments", "preview", rules], queryFn: () => apiC.previewSegment(rules), enabled: allowed && rules.length > 0 && !!q.data?.canEdit });
   const save = useMutation({ mutationFn: () => apiC.saveSegment({ name: name.trim(), rules }), onSuccess: (r) => { setMsg(tr("Group saved: {a}. {b} customers.", { a: name.trim(), b: r.count })); setName(""); setF({ type: "any", ud: "any", visit: "any" }); void qc.invalidateQueries({ queryKey: ["crm"] }); } });
-  const del = useMutation({ mutationFn: (k: string) => apiC.deleteSegment(k), onSuccess: () => qc.invalidateQueries({ queryKey: ["crm"] }) });
+  const del = useMutation({ mutationFn: (k: string) => apiC.deleteSegment(k), onSuccess: () => { setOpen(""); setMsg(""); void qc.invalidateQueries({ queryKey: ["crm", "segments"], exact: true }); } });
   if (!allowed) return <Page><NoAccess need={tr("View customer groups")} role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Page><Loading /></Page>;
   const d = q.data; if (!d) return <Page><ErrorNote error={q.error} /></Page>;

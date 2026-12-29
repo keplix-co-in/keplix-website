@@ -37,7 +37,7 @@ export default function PlanBilling() {
   /** Text on the plan's button, or null when it cannot be bought now (a smaller plan waits until the current one ends). */
   const payLabel = (key: string) => (!ready || (p.plan === "business" && key === "starter") ? null : key === p.plan ? tr("Pay for the next month") : running ? tr("Move to this plan") : tr("Choose this plan"));
   const state = p.ended ? tr("Your free trial or plan has ended. Saved records stay open. Choose a plan to add new work.")
-    : p.onTrial ? running ? tr("{a} days left in your trial. {b} is paid until {c}.", { a: p.trialDaysLeft, b: tr(PLAN_NAMES[p.plan] ?? p.plan), c: fmtDate(p.planEndsAt) }) : tr("{a} days left. No payment is taken unless you choose a plan.", { a: p.trialDaysLeft })
+    : p.onTrial ? running && p.planEndsAt ? tr("{a} days left in your trial. {b} is paid until {c}.", { a: p.trialDaysLeft, b: tr(PLAN_NAMES[p.plan] ?? p.plan), c: fmtDate(p.planEndsAt) }) : tr("{a} days left. No payment is taken unless you choose a plan.", { a: p.trialDaysLeft })
     : p.planEndsAt ? tr("Your plan is active until {a}.", { a: fmtDate(p.planEndsAt) })
     : running ? tr("Your plan is active.") : tr("Open while we check your payment.");
   const bar = (used: number, inc: number | null) => <span className="h-2 w-full overflow-hidden rounded-full bg-chip"><span className="block h-full bg-ink" style={{ width: `${inc ? Math.min(100, Math.round((used / inc) * 100)) : used ? 8 : 0}%` }} /></span>;

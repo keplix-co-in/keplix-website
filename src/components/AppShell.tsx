@@ -121,8 +121,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Topbar canNewJob={can(me.permissions, "jobs.create")}
           placeholder={mechanicOnly ? tr("Search my jobs by plate") : can(me.permissions, "jobs.view_all") ? tr("Search plate, phone, name or job no.") : tr("Search bill no., name or phone")} />
         <div id="step-slot" /><main className="w-full min-w-0 max-w-[1360px] flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-7">
-          {me.planEnded && !path.startsWith("/app/settings/plan") && !path.startsWith("/app/settings/limit-reached") && <PlanEnded owner={isOwner} />}
-          {lock && !lock.closed && !me.planEnded && <PlanLocked module={lock.module} owner={isOwner} viewOnly />}
+          {/* our own notices never go on the customer's paper */}
+          <div className="contents print:hidden">{me.planEnded && !path.startsWith("/app/settings/plan") && !path.startsWith("/app/settings/limit-reached") && <PlanEnded owner={isOwner} />}
+          {lock && !lock.closed && !me.planEnded && <PlanLocked module={lock.module} owner={isOwner} viewOnly />}</div>
           {lock?.closed ? <PlanLocked module={lock.module} owner={isOwner} /> : children}
         </main>
       </div>

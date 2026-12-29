@@ -61,6 +61,10 @@ describe("report files", () => {
     const h = bookHtml(book); expect((h.match(/<svg/g) ?? []).length).toBeGreaterThanOrEqual(7);
     expect(h).toContain("&lt;Garage&gt;"); expect(h).not.toMatch(/<Travels>|undefined|NaN/); expect(h).toContain("₹4,72,000");
   });
+  it("PDF page: a short table is kept in one piece, a long one may split", () => {
+    const one = (n: number) => bookHtml({ ...book, sheets: [{ name: "A", tables: [{ title: "T", cols: [{ label: "N", kind: "text" }], rows: Array.from({ length: n }, () => ["x"]) }] }] });
+    expect(one(12)).toContain('<article class="k">'); expect(one(13)).toContain("<article>"); expect(one(1)).toContain("article.k{break-inside:avoid}");
+  });
   it("writes sample files when asked", () => {
     const out = process.env.REPORT_OUT; if (!out) return;
     mkdirSync(out, { recursive: true }); writeFileSync(`${out}/en.xlsx`, toXlsx(book)); writeFileSync(`${out}/en.html`, bookHtml(book));

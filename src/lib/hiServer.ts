@@ -1,6 +1,8 @@
 /** Hindi for text the server writes (see serverText.ts) and for the help articles. */
 export const HI_SERVER: Record<string, string> = {
   "{a} has not answered the {b} estimate": "{a} ने {b} के estimate का जवाब नहीं दिया",
+  "Similar name, different phones": "मिलता-जुलता नाम, अलग फ़ोन",
+  "Same phone {a}": "एक ही फ़ोन {a}",
   "{a} asked for {b}": "{a} ने {b} माँगा",
   "Your part request: {a}": "आपका माँगा हुआ पार्ट: {a}",
   "{a} says they paid {b} by UPI": "{a} कहते हैं कि UPI से {b} दे दिए",

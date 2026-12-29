@@ -53,7 +53,8 @@ function EstimateSummary({ id }: { id: string }) {
   const me = useMe().data;
   const job = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) });
   const est = useQuery({ queryKey: ["estimate", id], queryFn: () => steps.estimate(id), retry: false });
-  const lines = job.data?.lines ?? [];
+  if (!job.data) return null; // not loaded, or this role may not open the job: never print "Not made yet" as if it were true
+  const lines = job.data.lines ?? [];
   if (!lines.length) return <Block title={tr("Estimate")}><span className="text-[15px]">{tr("Not made yet. It is added after check-in; print again then.")}</span></Block>;
   const regular = me?.garage.gstType === "regular";
   const t = billTotals(lines, est.data?.estimate?.discountPaise ?? 0, regular);
@@ -104,7 +105,7 @@ function Card({ d, summary }: { d: J; summary?: React.ReactNode }) {
         <div className="flex items-start gap-4">{d.garage?.logoDataUrl && <img src={d.garage.logoDataUrl} alt="" className="h-16 w-16 object-contain" />}<div className="flex flex-col gap-1"><span className="font-heading text-[34px] font-bold leading-[1.1] tracking-[-0.025em]">{d.garage?.name}</span><span className="text-[15px] text-ink-2">{[d.garage?.address, d.garage?.city].filter(Boolean).join(", ")}</span><span className="text-[15px] text-ink-2">{d.garage?.gstin ? <>{tr("GSTIN")} <span className="font-mono font-semibold">{d.garage.gstin}</span> · </> : ""}{tr("Phone")} {d.garage?.phone}</span></div></div>
         <div className="flex flex-col items-end gap-1.5"><span className="font-heading text-[30px] font-bold tracking-[.04em]">{tr("JOB CARD")}</span><span className="rounded-md border-2 border-ink px-3.5 py-0.5 font-mono text-[30px] font-semibold">J-{j.number}</span></div>
       </div>
-      <div className="grid gap-3.5 md:grid-cols-3 print:grid-cols-3">
+      <div className="grid gap-3.5 xl:grid-cols-3 print:grid-cols-3">
         <Block title={tr("Dates")}><KV k={tr("Date in")} v={stamp(j.createdAt)} /><KV k={tr("Promised")} v={stamp(j.promisedAt)} /><KV k={tr("Mechanic")} v={j.assignedTo?.name ?? "—"} /></Block>
         <Block title={tr("Customer")}><KV k={tr("Name")} v={j.customer?.name} />{phone && <KV k={tr("Phone")} v={phone} />}<KV k={tr("Customer type")} v={d.repeat ? tr("Walk-in, repeat") : tr("Walk-in, first visit")} />{prices && ci.advancePaise != null && <KV k={tr("Advance taken")} v={`${inr(ci.advancePaise)}${ci.advanceMode ? ` (${ci.advanceMode.toUpperCase()})` : ""}`} />}{!prices && ci.advancePaise === undefined && ci.id && <KV k={tr("Advance taken")} v="Yes" />}</Block>
         <Block title={tr("Vehicle")}><KV k="Car" v={[v.make, v.model].filter(Boolean).join(" ")} /><KV k={tr("Number")} v={formatPlate(v.plate)} /></Block>
@@ -118,7 +119,7 @@ function Card({ d, summary }: { d: J; summary?: React.ReactNode }) {
         </div></div>
         {prices && <div className="flex justify-between border-t border-[#f0ece4] bg-paper px-4 py-3 text-[15px]"><span className="text-ink-2">{tr("Approved lines before GST and discount. Extra lines added during the job are listed here too.")}</span><span className="font-bold">{inr(d.estimatePaise)}</span></div>}
       </section>
-      <div className="grid gap-3.5 md:grid-cols-[250px_1fr_1fr] print:grid-cols-[170px_1fr_1fr]">
+      <div className="grid gap-3.5 xl:grid-cols-[250px_1fr_1fr] print:grid-cols-[170px_1fr_1fr]">
         <Block title={tr("Marks on the body")}>
           <svg width="150" viewBox="0 0 200 400" className="block max-w-full self-center" role="img" aria-label={tr("Top view of the car with numbered damage marks")}>
             <g fill="#fff" stroke="#17140f" strokeWidth="2.5" strokeLinejoin="round"><rect x="38" y="82" width="14" height="52" rx="5" fill="#3b362f" /><rect x="148" y="82" width="14" height="52" rx="5" fill="#3b362f" /><rect x="38" y="272" width="14" height="52" rx="5" fill="#3b362f" /><rect x="148" y="272" width="14" height="52" rx="5" fill="#3b362f" /><path d="M60 34 Q100 16 140 34 L152 118 L152 300 L142 372 Q100 388 58 372 L48 300 L48 118 Z" /></g>
@@ -141,7 +142,7 @@ function Card({ d, summary }: { d: J; summary?: React.ReactNode }) {
   );
 }
 const Block = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="flex flex-col gap-2 rounded-md border-[1.5px] border-ink px-4 py-3.5"><span className="text-xs font-[650] uppercase tracking-[.08em] text-ink-2">{title}</span>{children}</section>;
-const KV = ({ k, v }: { k: string; v: React.ReactNode }) => <div className="flex justify-between gap-3 text-[15px]"><span className="text-ink-2">{k}</span><span className="text-right font-[650]">{v}</span></div>;
+const KV = ({ k, v }: { k: string; v: React.ReactNode }) => <div className="flex justify-between gap-3 text-[15px]"><span className="text-ink-2">{k}</span><span className="min-w-0 break-words text-right font-[650]">{v}</span></div>;
 function Sign({ who, line, drawn }: { who: string; line?: string; drawn?: [number, number][][] | null }) {
   return <div className="flex flex-col gap-2"><div className="h-[70px] border-b border-ink">{drawn && drawn.length > 0 && <svg viewBox="0 0 300 120" className="h-full"><path d={drawn.map((s) => s.map((p, i) => `${i ? "L" : "M"}${p[0]} ${p[1]}`).join(" ")).join(" ")} fill="none" stroke="#17140f" strokeWidth="2" /></svg>}</div><span className="text-sm font-[650]">{who}</span><span className="text-[13px] text-ink-2">{line}</span></div>;
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ADDRESS, COMPANY, SUPPORT_EMAIL } from "@/lib/site";
+import { ADDRESS, CIN, COMPANY, SUPPORT_EMAIL } from "@/lib/site";
 import { siteFonts } from "./fonts";
 import "./site.css";
 
@@ -32,7 +32,7 @@ function SiteFooter({ home }: { home: boolean }) {
             </div>
           ))}
         </div>
-        <p style={{ borderTop: "1px solid rgba(255,255,255,.3)", marginTop: 24, paddingTop: 16, fontSize: 16, lineHeight: 1.5 }}>{COMPANY}, {ADDRESS}</p>
+        <p style={{ borderTop: "1px solid rgba(255,255,255,.3)", marginTop: 24, paddingTop: 16, fontSize: 16, lineHeight: 1.5 }}>{COMPANY}, {ADDRESS}. CIN: {CIN}</p>
       </div>
     </footer>
   );
