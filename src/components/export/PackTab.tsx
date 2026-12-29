@@ -23,8 +23,8 @@ export function PackTab({ data, fixes, names, history, owner, busy, saving, onFi
   const hidden = tr("Hidden");
   const lists: { title: string; fresh?: boolean; rows: [string, string | number][] }[] = [
     { title: tr("Money coming in"), rows: [[tr("Sales bills"), data.bills.filter((b) => b.status !== "cancelled").length], [tr("Payments received"), data.receipts.length], [tr("Credit notes"), data.notes.length], [tr("Unpaid bills"), unpaidBills(data.bills).length], [tr("HSN summary"), tr(data.gst.hsn.length === 1 ? "1 code" : "{a} codes", { a: data.gst.hsn.length })], ...(regular ? [[tr("GSTR-1 file"), 1] as [string, number]] : [])] },
-    { title: tr("Money going out"), fresh: true, rows: [[tr("Purchase bills"), p.purchases.length], [tr("Payments to suppliers"), p.payments.length], [tr("Goods sent back"), p.returns.length], [tr("Expenses"), p.expenses.length], [tr("Salaries"), p.payHidden ? hidden : p.salaries.length], [tr("Staff advances"), p.payHidden ? hidden : p.advances.length]] },
-    { title: tr("Ready for Tally"), rows: [[tr("Sales and receipts"), count.sales], [tr("Purchases and payments"), count.purchases], [tr("Expenses and salaries"), count.expenses], [tr("Notes and advances"), count.notes], [tr("Total entries"), count.total]] },
+    { title: tr("Money going out"), fresh: true, rows: [[tr("Purchase bills"), p.purchases.length], [tr("Payments to suppliers"), p.payments.length], [tr("Goods sent back"), p.returns.length], [tr("Expenses"), p.expenses.length], [tr("Salaries"), p.payHidden ? hidden : p.salaries.length], [tr("Staff advances"), p.payHidden ? hidden : p.advances.length], [tr("Cash to bank and owner's money"), (p.cash ?? []).length]] },
+    { title: tr("Ready for Tally"), rows: [[tr("Sales and receipts"), count.sales], [tr("Purchases and payments"), count.purchases], [tr("Expenses and salaries"), count.expenses], [tr("Notes and advances"), count.notes], [tr("Cash to bank and owner's money"), count.cash], [tr("Total entries"), count.total]] },
   ];
   const sorted = [...p.purchases].sort((a, b) => b.date.localeCompare(a.date)); const few = sorted.length > 5 ? sorted.slice(0, 4) : sorted; const rest = sorted.slice(few.length);
   const add = (list: typeof sorted, f: (x: (typeof sorted)[number]) => number) => list.reduce((s, x) => s + f(x), 0);
@@ -32,7 +32,8 @@ export function PackTab({ data, fixes, names, history, owner, busy, saving, onFi
   const nameRows: [string, string, string][] = [
     [tr("Labour and parts sold"), names.sales, tr("Sales")], [tr("GST collected"), [names.cgst, names.sgst].join(", "), tr("Sales")], [tr("Parts bought"), names.purchase, tr("Purchase")],
     [tr("GST paid to suppliers"), [names.incgst, names.insgst, names.inigst].join(", "), tr("Purchase")], [tr("Supplier payments"), tr("Supplier name"), tr("Payment")], [tr("Expenses"), tr("Expense name"), tr("Payment")],
-    [tr("Salaries"), names.salary, tr("Journal")], [tr("Cash and UPI"), [names.cash, names.bank].join(", "), tr("Receipt, Payment")]];
+    [tr("Salaries"), names.salary, tr("Journal")], [tr("Cash and UPI"), [names.cash, names.bank].join(", "), tr("Receipt, Payment")],
+    [tr("Cash put in the bank"), [names.bank, names.cash].join(", "), tr("Contra")], [tr("Owner's own money"), names.owner, tr("Receipt, Payment")]];
   const files: FileKind[] = ["Excel", "PDF", "Tally", ...(regular ? ["GSTR-1" as const] : [])];
   const saveNames = async () => { if (!edit) return; try { await onNames(edit); setEdit(null); } catch { /* the page shows the reason */ } };
   return <>

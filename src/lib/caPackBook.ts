@@ -68,5 +68,7 @@ export function caBook(d: MonthData, garage: string, tr: Tr): Book {
     sheet("Salaries", [text("Paid on"), text("Staff"), text("For month"), money("Pay"), money("Incentive"), money("Advance cut"), money("Paid"), text("Paid by")], p.salaries.map((x) => [fmtDate(x.date), x.staff, x.month, x.payPaise, x.incentivePaise, x.advancePaise, x.netPaise, mode(x.mode)]));
     sheet("Staff advances", [text("Date"), text("Staff"), text("Note"), text("Paid by"), money("Amount")], p.advances.map((x) => [fmtDate(x.date), x.staff, x.note, mode(x.mode), x.amountPaise]));
   }
+  // One column each, so the totals never add money coming in to money going out.
+  sheet("Cash and owner's money", [text("Date"), text("Note"), money("Cash put in the bank"), money("Owner put money in"), money("Owner took money out")], (p.cash ?? []).map((x) => [fmtDate(x.date), x.note, ...(["deposit", "owner_in", "owner_out"] as const).map((k) => (x.kind === k ? x.amountPaise : null))]));
   return { title: tr("Month pack for your CA"), subtitle: `${month}${p.garage.gstin ? ` · GSTIN ${p.garage.gstin}` : ""}`, garage, file: `keplix-${p.month}`, sheets };
 }

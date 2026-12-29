@@ -14,9 +14,9 @@ const data = (o: Partial<MonthData> = {}): MonthData => ({ pack: caPack(), gst: 
 describe("Tally file with the buying side", () => {
   it("every voucher balances to zero", () => { const all = vouchers(xml()); expect(all.length).toBeGreaterThan(10); for (const v of all) expect(lines(v).reduce((s, l) => s + l[1], 0), v).toBe(0); });
   it("the count on the page is the number of entries in the file, with cancelled and zero bills too", () => {
-    for (const p of [caPack(), caPack({ purchases: [], payments: [], returns: [], expenses: [], salaries: [], advances: [] })]) {
+    for (const p of [caPack(), caPack({ purchases: [], payments: [], returns: [], expenses: [], salaries: [], advances: [], cash: [] })]) {
       const c = tallyCounts({ sales: bills, receipts, credit: notes, buying: p }, names);
-      expect(c.total).toBe(vouchers(xml(p)).length); expect(c.sales + c.purchases + c.expenses + c.notes).toBe(c.total);
+      expect(c.total).toBe(vouchers(xml(p)).length); expect(c.sales + c.purchases + c.expenses + c.notes + c.cash).toBe(c.total);
     }
   });
   it("a supplier owes nothing once the bill is paid with TDS, and tax that cannot be claimed is not input GST", () => {
@@ -28,7 +28,7 @@ describe("Tally file with the buying side", () => {
 });
 
 describe("money a supplier paid back", () => {
-  const p = caPack({ purchases: [], returns: [], expenses: [], salaries: [], advances: [], payments: [{ ...caPack().payments[0]!, billNo: "", amountPaise: -59000, tdsPaise: 0, mode: "cash", ref: "" }] });
+  const p = caPack({ purchases: [], returns: [], expenses: [], salaries: [], advances: [], cash: [], payments: [{ ...caPack().payments[0]!, billNo: "", amountPaise: -59000, tdsPaise: 0, mode: "cash", ref: "" }] });
   const only = { sales: [], receipts: [], credit: [], buying: p };
   it("is one balanced Receipt: cash comes in, the supplier's balance goes down", () => {
     const all = vouchers(toTallyXml(only, names)); expect(all).toHaveLength(1); expect(tallyCounts(only, names).total).toBe(1);
@@ -40,15 +40,33 @@ describe("money a supplier paid back", () => {
   });
 });
 
+describe("cash to the bank and the owner's own money", () => {
+  const only = (cash: ReturnType<typeof caPack>["cash"]) => ({ sales: [], receipts: [], credit: [], buying: caPack({ purchases: [], payments: [], returns: [], expenses: [], salaries: [], advances: [], cash }) });
+  it("makes a Contra, a Receipt and a Payment, and touches no sales or cost ledger", () => {
+    const a = only(caPack().cash); const all = vouchers(toTallyXml(a, names)); // Tally: minus = debit
+    expect(all.map((v) => v.match(/VCHTYPE="(\w+)"/)![1])).toEqual(["Contra", "Receipt", "Payment"]);
+    expect(all.map((v) => Object.fromEntries(lines(v)))).toEqual([{ HDFC: -40000, Cash: 40000 }, { Cash: -10000, [names.owner]: 10000 }, { [names.owner]: -6000, Cash: 6000 }]);
+    expect(tallyCounts(a, names)).toMatchObject({ cash: 3, total: 3 });
+  });
+  it("a server that does not send the list yet gives no entries and no error", () => {
+    const a = only(undefined); expect(vouchers(toTallyXml(a, names))).toHaveLength(0); expect(tallyCounts(a, names).cash).toBe(0);
+  });
+  it("the month book lists them and does not add money in and out together", () => {
+    const t = caBook(data(), "G", tr).sheets.find((x) => x.name === "Cash and owner's money")!.tables[0]!;
+    expect(t.rows.map((r) => r.slice(1))).toEqual([["Slip 77", 40000, null, null], ["", null, 10000, null], ["Home", null, null, 6000]]);
+    expect(t.total).toEqual(["Total", null, 40000, 10000, 6000]);
+  });
+});
+
 describe("Tally entries that must not mislead", () => {
-  const one = (o: object) => vouchers(toTallyXml({ sales: [], receipts: [], credit: [], buying: caPack({ purchases: [], payments: [], returns: [], salaries: [], advances: [], expenses: [{ ...caPack().expenses[1]!, ...o }] }) }, names)).flatMap(lines).map((l) => l[0]);
+  const one = (o: object) => vouchers(toTallyXml({ sales: [], receipts: [], credit: [], buying: caPack({ purchases: [], payments: [], returns: [], salaries: [], advances: [], cash: [], expenses: [{ ...caPack().expenses[1]!, ...o }] }) }, names)).flatMap(lines).map((l) => l[0]);
   it("names the tax ledger by the rate of the slip, and never guesses 18%", () => {
     expect(one({ amountPaise: 105000, cgstPaise: 2500, sgstPaise: 2500 })).toContain("Input CGST 2.5%");
     expect(one({ amountPaise: 11800, cgstPaise: 900, sgstPaise: 900 })).toContain("Input CGST 9%");
     const two = one({ amountPaise: 223000, cgstPaise: 11500, sgstPaise: 11500 }); expect(two).toContain("Input CGST mixed rate"); expect(two).toContain("Input SGST mixed rate"); expect(two.join()).not.toMatch(/9%/);
   });
   it("leaves out entries of zero rupees, in the file and in the count", () => {
-    const none = caPack({ purchases: [], payments: [], returns: [], expenses: [], salaries: [], advances: [] });
+    const none = caPack({ purchases: [], payments: [], returns: [], expenses: [], salaries: [], advances: [], cash: [] });
     const a = { sales: [{ ...bills[0]!, totalPaise: 0, rates: [] }], receipts: [{ ...receipts[0]!, amountPaise: 0 }], credit: [{ ...notes[0]!, totalPaise: 0, rates: [] }], buying: none };
     expect(vouchers(toTallyXml(a, names))).toHaveLength(0); expect(tallyCounts(a, names).total).toBe(0);
   });
@@ -56,7 +74,7 @@ describe("Tally entries that must not mislead", () => {
 
 describe("the month book", () => {
   it("has a sheet for every kind of record and its totals are right", () => {
-    const b = caBook(data(), "G", tr); expect(b.sheets.map((s) => s.name)).toEqual(["Summary", "Sales bills", "Payments received", "Credit notes", "Unpaid bills", "HSN summary", "GSTR-1", "Purchase bills", "Payments to suppliers", "Goods sent back", "Expenses", "Salaries", "Staff advances"]);
+    const b = caBook(data(), "G", tr); expect(b.sheets.map((s) => s.name)).toEqual(["Summary", "Sales bills", "Payments received", "Credit notes", "Unpaid bills", "HSN summary", "GSTR-1", "Purchase bills", "Payments to suppliers", "Goods sent back", "Expenses", "Salaries", "Staff advances", "Cash and owner's money"]);
     const last = (n: string, c: string) => { const t = b.sheets.find((s) => s.name === n)!.tables[0]!; return t.total![t.cols.findIndex((x) => x.label === c)]; };
     expect(last("Purchase bills", "Total")).toBe(35870); expect(last("Payments to suppliers", "Total")).toBe(12270); expect(last("Unpaid bills", "Unpaid")).toBe(100000); expect(last("Sales bills", "Bill total")).toBe(236000);
     for (const s of b.sheets) for (const t of s.tables) for (const r of t.rows) expect(r).toHaveLength(t.cols.length);

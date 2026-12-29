@@ -13,6 +13,7 @@ export const caPack = (o: Partial<CaPack> = {}): CaPack => ({
   expenses: [{ id: "e1", date: "2026-11-08", category: "Rent", paidTo: "Landlord", note: "", gstin: null, amountPaise: 50000, mode: "cash", ...h() }, { id: "e2", date: "2026-11-09", category: "Tools", paidTo: "Shop", note: "", gstin: "27AAAAA0000A1Z5", amountPaise: 11800, mode: "upi", ...h(900, 900) }],
   salaries: [{ id: "l1", date: "2026-11-30", staff: "Ravi", month: "2026-11", payPaise: 30000, incentivePaise: 2000, advancePaise: 5000, netPaise: 27000, mode: "bank" }],
   advances: [{ id: "a1", date: "2026-11-10", staff: "Ravi", amountPaise: 5000, mode: "cash", note: "" }],
+  cash: [{ id: "c1", date: "2026-11-15", kind: "deposit", amountPaise: 40000, note: "Slip 77" }, { id: "c2", date: "2026-11-02", kind: "owner_in", amountPaise: 10000, note: "" }, { id: "c3", date: "2026-11-28", kind: "owner_out", amountPaise: 6000, note: "Home" }],
   fixes: { noGstin: [{ supplierId: "s2", name: "Delhi Spares", bills: 1, totalPaise: 23600, taxPaise: 3600 }], noHsn: [{ id: "x", name: "Wiper blade" }, { id: "y", name: "Coolant" }], noPhoto: [{ id: "p2", no: "PB-2", supplier: "Delhi Spares", totalPaise: 23600 }] },
   status: { gstr1At: "2026-12-10T05:00:00Z", closedAt: null, packAt: null, prevMonth: "2026-10", prevClosedAt: "2026-11-19T05:00:00Z" }, ca: { name: "", email: "" }, check: null, ...o,
 });

@@ -117,10 +117,10 @@ export function toTallyXml(a: { sales: ExportBill[]; receipts: Row[]; credit: Ex
   return `<?xml version="1.0"?><ENVELOPE><HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER><BODY><IMPORTDATA><REQUESTDESC><REPORTNAME>All Masters</REPORTNAME></REQUESTDESC><REQUESTDATA>${masters.join("")}${msgs.join("")}</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>`;
 }
 
-export type Buying = Pick<CaPack, "purchases" | "payments" | "returns" | "expenses" | "salaries" | "advances">;
+export type Buying = Pick<CaPack, "purchases" | "payments" | "returns" | "expenses" | "salaries" | "advances" | "cash">;
 /** Same as the server's defaults, so a file made before the names arrive is still a valid one. */
 export const BUY_DEFAULTS: BuyNames = { purchase: "Purchase - Spare Parts", incgst: "Input CGST 9%", insgst: "Input SGST 9%", inigst: "Input IGST 18%", creditors: "Sundry Creditors", freight: "Freight Inward", tds: "TDS Payable", salary: "Salary", salarydue: "Salary Payable", advances: "Staff Advances", owner: "Owner Capital" };
-type BuyGroup = "purchases" | "payments" | "returns" | "expenses" | "salaries" | "advances";
+type BuyGroup = "purchases" | "payments" | "returns" | "expenses" | "salaries" | "advances" | "cash";
 interface BuyVoucher { group: BuyGroup; type: string; date: string; no: string; ref: string; party: string; gstin?: string | null; lines: Line[] }
 const GST_RATES = [5, 12, 18, 28, 40];
 /** The GST rate a slip was charged at, or null when its tax fits none within a rupee (one slip with things at two rates). */
@@ -176,11 +176,17 @@ export function buyVouchers(b: Buying, n: TallyNames & BuyNames, taken: Readonly
     add({ group: "salaries", type: "Payment", date: s.date, no, ref: "", party: n.salarydue }, [line(n.salarydue, "Current Liabilities", true, s.netPaise), money(s.mode, false, s.netPaise)]);
   }
   for (const v of b.advances) add({ group: "advances", type: "Payment", date: v.date, no: v.staff, ref: "", party: n.advances }, [line(n.advances, "Loans & Advances (Asset)", true, v.amountPaise), money(v.mode, false, v.amountPaise)]);
+  for (const c of b.cash ?? []) {
+    // Cash to the bank is a Contra in Tally. The owner's own money goes against the owner's ledger, never sales or costs.
+    const into = c.kind === "owner_in"; const type = c.kind === "deposit" ? "Contra" : into ? "Receipt" : "Payment";
+    const other = c.kind === "deposit" ? money("bank", true, c.amountPaise) : money("owner", !into, c.amountPaise);
+    add({ group: "cash", type, date: c.date, no: "", ref: c.note, party: other.ledger }, [other, money("cash", into, c.amountPaise)]);
+  }
   return out;
 }
 /** How many entries of each kind the Tally file will hold: counted from the file's own entries. */
 export function tallyCounts(a: { sales: ExportBill[]; receipts: Row[]; credit: ExportNote[]; buying: Buying }, names: TallyNames & BuyNames) {
   const v = buyVouchers(a.buying, names); const of = (...g: BuyGroup[]) => v.filter((x) => g.includes(x.group)).length;
-  const c = { sales: a.sales.filter(inTally.sale).length + a.receipts.filter(inTally.receipt).length, purchases: of("purchases", "payments"), expenses: of("expenses", "salaries"), notes: a.credit.filter(inTally.note).length + of("returns", "advances") };
-  return { ...c, total: c.sales + c.purchases + c.expenses + c.notes };
+  const c = { sales: a.sales.filter(inTally.sale).length + a.receipts.filter(inTally.receipt).length, purchases: of("purchases", "payments"), expenses: of("expenses", "salaries"), notes: a.credit.filter(inTally.note).length + of("returns", "advances"), cash: of("cash") };
+  return { ...c, total: c.sales + c.purchases + c.expenses + c.notes + c.cash };
 }
