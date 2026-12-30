@@ -43,7 +43,7 @@ export function GarageStep({ g, ownerName: initialOwner, ownerDob: initialDob, b
 
   async function pickLogo(file: File) {
     if (file.size > 2 * 1024 * 1024) return setErr(tr("Logo must be 2 MB or smaller."));
-    try { setLogo(await shrink(file, 240)); setErr(""); } catch { setErr(tr("Could not read that picture. Use a PNG or JPG.")); }
+    try { setLogo(await shrink(file, 240, true)); setErr(""); } catch { setErr(tr("Could not read that picture. Use a PNG or JPG.")); }
   }
 
   function next() {

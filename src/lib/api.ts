@@ -97,7 +97,7 @@ export interface Bill {
   issuedAt?: string; cancelReason?: string | null; lines?: BillLine[]; payments?: Payment[]; payUrl?: string;
 }
 export interface BillRow extends Bill { paidBy?: PayMethod[]; pendingUtrPaise?: number; pendingCount?: number }
-export interface UdhaarCustomer extends UdhaarRow { billCount: number; vehicleNote: string | null; ageDays: number; bucket: string; limitPaise: number; limitUsedPct: number; lastReminderAt: string | null }
+export interface UdhaarCustomer extends UdhaarRow { billCount: number; vehicleNote: string | null; ageDays: number; bucket: string; limitPaise: number; limitUsedPct: number; lastReminderAt: string | null; /** the customer's own dues page; only for roles that may send reminders */ link?: string | null }
 export interface UdhaarRule { day: number; label: string; auto: boolean; text: string }
 export interface UdhaarSettings { defaultLimitPaise: number; fleetLimitPaise: number; schedule: { first: boolean; repeat: boolean; stop: boolean; window: boolean }; stopNewJobs?: boolean; ownerOverride?: boolean; askAdvance?: boolean; rules?: UdhaarRule[] }
 export interface ReminderRow { customerId: string; name: string; at: string; channel: string; paidAfter: { amountPaise: number; method: string; at: string } | null }
@@ -110,7 +110,7 @@ export interface BillsSummary { todayCount: number; unpaidCount: number; todayBi
 export interface LedgerEntry2 { at: string; kind: "bill" | "payment" | "opening" | "writeoff" | "receipt"; id: string; ref: string; invoiceNo?: string; what: string; note: string; debitPaise: number; creditPaise: number; balancePaise: number }
 export interface UdhaarLedger {
   customer: { id: string; name: string; phone?: string | null }; vehicle: { plate: string; make?: string | null; model?: string | null } | null;
-  balancePaise: number; openingPaise?: number; writtenOffPaise?: number; pendingPaise?: number; openBillIds: string[]; ageDays: number; limitPaise: number; limitUsedPct: number; limitIsCustom: boolean; entries: LedgerEntry2[];
+  link?: string | null; balancePaise: number; openingPaise?: number; writtenOffPaise?: number; pendingPaise?: number; openBillIds: string[]; ageDays: number; limitPaise: number; limitUsedPct: number; limitIsCustom: boolean; entries: LedgerEntry2[];
   reminders: { at: string; channel?: string; note?: string | null }[]; promise: { at: string; date: string; note?: string | null } | null;
 }
 export interface UdhaarBill { id: string; number: number; totalPaise: number; paidPaise: number; balancePaise: number; issuedAt: string }
@@ -311,6 +311,9 @@ export interface InviteResult { url: string; code: string; whatsappText: string;
 /** Error code the backend returns on /me when the Supabase user has no garage yet (404). */
 export const NO_GARAGE = "NO_GARAGE";
 
+export const READ_TIMEOUT_MS = 20_000;
+export const WRITE_TIMEOUT_MS = 60_000;
+
 /** Fired on every 403 so the app can refresh the signed-in member's permissions. */
 export const FORBIDDEN_EVENT = "gos:forbidden";
 
@@ -326,15 +329,25 @@ export async function request<T>(path: string, init: RequestInit & { auth?: bool
   if (keyed) headers["Idempotency-Key"] = idemKey(path, init.body);
   // A dropped connection makes fetch throw a bare TypeError ("Failed to fetch"). Say what it means, and keep the
   // Idempotency-Key (idemDone is only called on success) so pressing Save again cannot post the money twice.
-  let res: Response;
+  // A stuck connection must not leave the screen waiting for ever. Saving gets longer: it may carry photos on a slow line.
+  const read = (init.method ?? "GET").toUpperCase() === "GET";
+  const stop = new AbortController();
+  let slow = false;
+  const timer = setTimeout(() => { slow = true; stop.abort(); }, read ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
+  const cancel = () => stop.abort();
+  if (init.signal?.aborted) cancel(); else init.signal?.addEventListener("abort", cancel);
+  let res: Response, text: string;
   try {
-    res = await fetch(`${API_URL}/v1${path}`, { ...init, headers: { ...headers, ...(init.headers as Record<string, string> | undefined) } });
+    res = await fetch(`${API_URL}/v1${path}`, { ...init, signal: stop.signal, headers: { ...headers, ...(init.headers as Record<string, string> | undefined) } });
+    text = await res.text();
   } catch {
     // the request may have reached the server before the line dropped, so never claim nothing was saved
-    const read = (init.method ?? "GET").toUpperCase() === "GET";
+    if (slow) throw new ApiError("TIMEOUT", read ? "This is taking too long. Check your connection and try again." : "This is taking too long. We could not confirm that this was saved. Check before you try again.", 0);
     throw new ApiError("NETWORK", read ? "No internet connection. Check your connection and try again." : "No internet connection. We could not confirm that this was saved. Check before you try again.", 0);
+  } finally {
+    clearTimeout(timer);
+    init.signal?.removeEventListener("abort", cancel);
   }
-  const text = await res.text();
   // a gateway error page (502 HTML) is not JSON: do not let JSON.parse turn it into a confusing SyntaxError
   let data: any = null;
   try { data = text ? JSON.parse(text) : null; } catch { if (res.ok) throw new ApiError("BAD_RESPONSE", "The server sent an unexpected reply. Try again.", res.status); }
@@ -440,7 +453,7 @@ export const api = {
   reversePayment: (id: string, reason: string) => request<{ payment: Payment }>(`/payments/${id}/reverse`, { method: "POST", body: body({ reason }) }).then((r) => r.payment),
   udhaarLimit: (id: string, limitPaise: number) => request<{ limitPaise: number }>(`/udhaar/customers/${id}/limit`, { method: "PUT", body: body({ limitPaise }) }),
   udhaarSettings: (b: Partial<UdhaarSettings>) => request<UdhaarSettings>("/udhaar/settings", { method: "PUT", body: body(b) }),
-  udhaarRemindOver: (minDays: number) => request<{ customers: { customer: { id: string; name: string; phone?: string | null }; balancePaise: number; ageDays: number }[] }>("/udhaar/remind-over", { method: "POST", body: body({ minDays }) }),
+  udhaarRemindOver: (minDays: number) => request<{ customers: { customer: { id: string; name: string; phone?: string | null }; balancePaise: number; ageDays: number; link?: string | null }[] }>("/udhaar/remind-over", { method: "POST", body: body({ minDays }) }),
   today: () => request<Today>("/today"),
   todaySummary: () => request<TodaySummary>("/today/summary"),
   todayTrend: (period: TrendPeriod) => request<TodayTrend>(`/today/trend${qs({ period })}`),

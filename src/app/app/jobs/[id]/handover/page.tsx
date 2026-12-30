@@ -9,6 +9,7 @@ import { Btn, Chip, FIELD_INPUT, FIELD_LABEL, HINT, NoAccess, Page, Section, btn
 import { Ico, ICON, LoadGate, StepHeader, JobColumns, RailCard } from "@/components/steps";
 import { CloseJob } from "@/components/jobflow/CloseJob";
 import { useCan, useMe } from "@/hooks/useMe";
+import { SendCarLink } from "@/components/jobflow/SendCarLink";
 import { apiC } from "@/lib/groupE";
 import { MONEY_LINE, rupees } from "@/lib/jobflow";
 import { steps, type J } from "@/lib/steps";
@@ -89,6 +90,7 @@ function Body({ id, d }: { id: string; d: J }) {
             ) : <div className="rounded-xl bg-[#fdf0c8] p-3.5 text-[15px] font-semibold text-[#7a4b05]">{tr("There is no bill yet. Make the bill first, then come back to close the job.")}</div>}
             {unpaid > 0 && <div role="alert" className="rounded-xl bg-[#fdf0c8] p-3.5 text-[15px] font-semibold text-[#7a4b05]">{rupees(unpaid)} {tr("is not paid and not marked pay later. Record the payment or mark it pay later on the bill, then close the job.")}{m.pendingPaise > 0 ? tr(" {a} is waiting to be confirmed.", { a: rupees(m.pendingPaise) }) : ""}</div>}
             <div className="flex flex-wrap gap-2.5">{b ? <>{can("bills.view") && <Link href={`/app/bills/${b.id}`} className={btnClass("secondary")}>{tr("Open bill")}</Link>}{can("bills.view") && can("payments.record") && <Link href={`/app/bills/${b.id}?pay=1`} className={btnClass("secondary")}>{tr("Record payment")}</Link>}</> : can("bills.create") && <Link href={`/app/jobs/${id}/bill`} className={btnClass("primary")}>{tr("Go to the bill step")}</Link>}</div>
+            {b && d.job.status && <SendCarLink jobId={id} status={d.job.status} hasBill phone={cust?.phone} plate={d.job.vehicle?.plate} garage={me?.garage.name} />}
           </Section>
           <Section id="h-hand" title={tr("2. Handing over")}>
             <div className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("Old parts returned to the customer?")}</span>

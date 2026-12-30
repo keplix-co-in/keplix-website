@@ -10,7 +10,7 @@ import { ALink, FIELD_INPUT, FIELD_LABEL, HINT, NoAccess, Page, Plate, TABLE_HEA
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import type { PayMethod } from "@/lib/api";
 import { fmtDate, todayIST } from "@/lib/dates";
-import { billNo, waLink } from "@/lib/moneyUi";
+import { billNo, duesReminder, waLink } from "@/lib/moneyUi";
 import { callablePhone, showPhone } from "@/lib/phone";
 
 const GRID = "grid-cols-[90px_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]";
@@ -42,8 +42,8 @@ export default function Ledger({ params }: { params: Promise<{ id: string }> }) 
   const d = q.data;
   if (!d) return <ErrorNote error={q.error ?? new Error(tr("Not found"))} />;
   const car = [d.vehicle?.make, d.vehicle?.model].filter(Boolean).join(" ");
-  const stmt = `Namaste ${d.customer.name}, your statement from ${me?.garage.name ?? "the garage"}: ${formatPaise(d.balancePaise)} is pending. ${me?.garage.upiId ? `Pay by UPI to ${me.garage.upiId}. ` : ""}Thank you.`;
-  const reminder = `Namaste ${d.customer.name}, a gentle reminder from ${me?.garage.name ?? "the garage"}: ${formatPaise(d.balancePaise)} is pending. Thank you.`;
+  const stmt = `Namaste ${d.customer.name}, your statement from ${me?.garage.name ?? "the garage"}: ${formatPaise(d.balancePaise)} is pending. ${me?.garage.upiId ? `Pay by UPI to ${me.garage.upiId}. ` : ""}${d.link ? `See your bills and pay here: ${d.link} ` : ""}Thank you.`;
+  const reminder = duesReminder(d.customer.name, me?.garage.name, d.balancePaise, d.link);
   const daysTo = d.promise ? Math.round((Date.parse(`${d.promise.date}T00:00:00Z`) - Date.parse(`${todayIST()}T00:00:00Z`)) / 86400000) : 0;
   const ico = (p: string) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={p} /></svg>;
   const chan = (c?: string) => (c === "call" ? tr("Phone call") : tr("Sent"));
@@ -81,7 +81,7 @@ export default function Ledger({ params }: { params: Promise<{ id: string }> }) 
         <aside className="sticky top-4 flex min-w-0 flex-[1_1_320px] flex-col gap-4">
           <section className={card}>
             <h2 className={h2}>{tr("Actions")}</h2>
-            <a target="_blank" rel="noreferrer" href={waLink(d.customer.phone, stmt)} onClick={() => manage && remind.mutate()} className={btnClass("primary")}>{ico("M4 20l1.5-4A8 8 0 1 1 9 19z")}{tr("Send statement on WhatsApp")}</a>
+            {manage && <a target="_blank" rel="noreferrer" href={waLink(d.customer.phone, stmt)} onClick={() => remind.mutate()} className={btnClass("primary")}>{ico("M4 20l1.5-4A8 8 0 1 1 9 19z")}{tr("Send statement on WhatsApp")}</a>}
             {can("payments.record") && d.balancePaise > 0 && <button type="button" className={btnClass("secondary")} onClick={() => { closeForm(); setForm("pay"); }}>{ico("M3 7h18v10H3zM12 10v4")}{tr("Receive money")}</button>}
             {ownerMoney && <button type="button" className={btnClass("secondary")} onClick={() => { closeForm(); setForm("opening"); }}>{ico("M12 5v14M5 12h14")}{tr("Add old balance")}</button>}
             {ownerMoney && d.balancePaise > 0 && <button type="button" className={btnClass("secondary")} onClick={() => { closeForm(); setForm("writeoff"); }}>{ico("M6 6l12 12M18 6L6 18")}{tr("Write off")}</button>}

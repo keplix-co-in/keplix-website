@@ -1,6 +1,6 @@
 "use client";
 import { fuelText } from "@/lib/fuel";
-import { useT, usePrintInEnglish } from "@/lib/i18n";
+import { english, useT, usePrintInEnglish } from "@/lib/i18n";
 import { use, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -14,7 +14,7 @@ import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, Btn, Chip, FIELD_INPUT, LField, NoAccess, Page, TitleBlock, btnClass, type Tone } from "@/components/work";
 import { fmtDate, fmtTime } from "@/lib/dates";
 import { formatPlate } from "@/lib/plate";
-import { amountInWords, billNo, docTitle, shownPhone } from "@/lib/moneyUi";
+import { amountInWords, billNo, docTitle, shownPhone, waLink } from "@/lib/moneyUi";
 
 const STATES: Record<string, string> = { "01": "Jammu and Kashmir", "02": "Himachal Pradesh", "03": "Punjab", "04": "Chandigarh", "05": "Uttarakhand", "06": "Haryana", "07": "Delhi", "08": "Rajasthan", "09": "Uttar Pradesh", "10": "Bihar", "19": "West Bengal", "23": "Madhya Pradesh", "24": "Gujarat", "27": "Maharashtra", "29": "Karnataka", "32": "Kerala", "33": "Tamil Nadu", "36": "Telangana" };
 const COLS = "grid-cols-[minmax(0,2.4fr)_70px_44px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,.9fr)]";
@@ -53,7 +53,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
   const car = [v?.make, v?.model].filter(Boolean).join(" ");
   const lastPay = [...(b.payments ?? [])].reverse().find((p) => p.status === "confirmed") as (typeof b.payments extends (infer P)[] | undefined ? P : never) & { confirmedByName?: string | null } | undefined;
   const state = g?.gstin ? STATES[g.gstin.slice(0, 2)] : undefined;
-  const waText = tr("Hi {a}, your bill {b} of {c} is ready. Pay here: {d}", { a: b.customer?.name ?? "", b: no, c: formatPaise(bal), d: b.payUrl ?? "" });
+  const waText = english("Hi {a}, your bill {b} of {c} is ready. Pay here: {d}", { a: b.customer?.name ?? "", b: no, c: formatPaise(bal), d: b.payUrl ?? "" });
   const roleKey = me?.role.key;
   const taxLabel = (b.lines ?? []).find((l) => (l.gstRate ?? 0) > 0)?.gstRate;
   const icon = (d: string) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
@@ -120,7 +120,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
             <div className="flex items-center justify-between"><span className="text-[13px] font-semibold text-ink-2">{tr("Status")}</span><Chip tone={st[1]}>{st[0]}</Chip></div>
             <span className="font-heading text-[32px] font-bold tabular-nums">{paid ? tr("{a} received", { a: formatPaise(b.paidPaise) }) : tr("{a} due", { a: formatPaise(bal) })}</span>
             <span className="text-sm text-ink-2">{paid && lastPay ? `${tr("Paid by {a}", { a: lastPay.method.toUpperCase() })}${lastPay.createdAt ? `, ${fmtTime(lastPay.createdAt)}` : ""}.${lastPay.utr ? ` UTR ${lastPay.utr}.` : ""} ${lastPay.confirmedByName ? tr("Confirmed by {a}.", { a: lastPay.confirmedByName }) : tr("Confirmed.")}` : open ? (b.paidPaise > 0 ? tr("{a} received so far.", { a: formatPaise(b.paidPaise) }) : tr("Nothing received yet. Send the bill, the customer can pay by UPI from the link.")) : tr("This bill was cancelled.")}</span>
-            {open && b.payUrl && !paid && roleKey !== "accountant" && <a className={btnClass("primary")} target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(waText)}`}>{icon("M4 20l1.5-4A8 8 0 1 1 9 19z")}{tr("Send on WhatsApp")}</a>}
+            {open && b.payUrl && !paid && roleKey !== "accountant" && <a className={btnClass("primary")} target="_blank" rel="noreferrer" href={waLink(b.customer?.phone, waText)}>{icon("M4 20l1.5-4A8 8 0 1 1 9 19z")}{tr("Send on WhatsApp")}</a>}
             {open && !paid && can("payments.record") && <button type="button" onClick={() => setPanel(true)} className={btnClass("secondary")}>{icon("M3 7h18v10H3zM12 10v4")}{tr("Record payment")}</button>}
             <button type="button" onClick={() => window.print()} className={btnClass("secondary")}>{icon("M12 3v12M7 10l5 5 5-5M4 21h16")}{tr("Download PDF")}</button>
             <Link href={`/app/bills/${b.id}/print`} className={btnClass("secondary")}>{tr("Print invoice (A4)")}</Link>

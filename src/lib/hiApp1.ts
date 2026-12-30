@@ -30,7 +30,7 @@ export const HI_APP1: Record<string, string> = {
   "Customer did not come": "ग्राहक नहीं आया", "Appointment {a}": "अपॉइंटमेंट {a}", "Booking": "बुकिंग", "Open customer": "ग्राहक खोलें", "Decide on arrival": "आने पर तय करें",
   "Open vehicle": "गाड़ी खोलें", "Pickup and drop": "पिकअप और ड्रॉप", "Yes, the car is collected": "हाँ, गाड़ी ले ली", "Customer note.": "ग्राहक का नोट।",
   "Reminder goes out the day before, 6 pm": "रिमाइंडर एक दिन पहले शाम 6 बजे जाता है", "on": "को", "Progress": "प्रगति", "Messages": "मैसेज", "Confirmation text for {a}": "{a} के लिए कन्फ़र्मेशन मैसेज",
-  "Reminder: kal aapki": "Reminder: kal aapki", "ki service hai.": "ki service hai.", "Scheduled for 6 pm the day before": "एक दिन पहले शाम 6 बजे के लिए तय", "Send a message": "मैसेज भेजें",
+  "Scheduled for 6 pm the day before": "एक दिन पहले शाम 6 बजे के लिए तय", "Send a message": "मैसेज भेजें",
   "Type in Hindi or English": "हिंदी या अंग्रेज़ी में लिखें", "The phone number is hidden for your role.": "आपके रोल के लिए फ़ोन नंबर छिपा है।", "Reschedule": "समय बदलें", "New day": "नया दिन",
   "New slot": "नया स्लॉट", "Closed": "बंद", "Choose…": "चुनें…", "free": "ख़ाली", "The customer is told on WhatsApp.": "ग्राहक को WhatsApp पर बताया जाता है।", "Move appointment": "अपॉइंटमेंट आगे-पीछे करें",
   "Keep as it is": "जैसा है रहने दें", "Cancel this appointment": "यह अपॉइंटमेंट कैंसल करें", "Reason": "कारण", "The reason is saved on the customer record and in the audit log.": "कारण ग्राहक के रिकॉर्ड और ऑडिट लॉग में सेव होता है।",

@@ -28,7 +28,7 @@ export const PERM_GROUPS: PermGroup[] = [
     { key: "payments.record", label: tk("Record a payment") },
     { key: "payments.confirm", label: tk("Confirm a UPI payment") },
     { key: "udhaar.view", label: tk("See dues") },
-    { key: "udhaar.manage", label: tk("Manage dues") },
+    { key: "udhaar.manage", label: tk("Send dues reminders") },
     { key: "money.view", label: tk("See money totals") },
     { key: "expenses.view", label: tk("See expenses") },
     { key: "expenses.create", label: tk("Add expenses") },

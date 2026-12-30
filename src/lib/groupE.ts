@@ -87,6 +87,8 @@ export const apiC = {
   reviews: () => request<J>("/crm/reviews"),
   requestReviews: (jobIds: string[]) => post<WaSend>("/crm/reviews/request", { jobIds }),
   followUp: (id: string) => post(`/crm/reviews/${id}/follow-up`),
+  /** the customer's one link for a car: status, estimate, bill */
+  statusLink: (jobId: string) => request<{ url: string }>(`/crm/links/status/${jobId}`),
 };
 export const publicCrm = {
   status: (t: string) => request<J>(`/public/status/${t}`, { auth: false }),

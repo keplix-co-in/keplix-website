@@ -44,6 +44,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
   const code = a.number ? `A-${String(a.number).padStart(4, "0")}` : `A-${id.slice(-4).toUpperCase()}`;
   const first = a.customer?.name.split(/\s+/)[0] ?? "";
   const whenTxt = dt(a.startsAt, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).replace(",", ",");
+  const remindText = `Namaste ${first} ji, a reminder: your ${carName(a.vehicle)} is booked for service at ${me?.garage.name ?? "the garage"}, ${whenTxt}.`;
   const confirmText = `Namaste ${first} ji, your booking for your ${carName(a.vehicle)} at ${me?.garage.name ?? "the garage"} is confirmed: ${whenTxt}. ${a.pickupNeeded ? "Our driver will come to pick up your car. " : ""}Reply to this number if anything changes.`;
   const steps = [tr("Booked"), tr("Confirmed"), tr("Arrived"), tr("Job started")].map((n, i) => ({ n, when: [dt(a.createdAt ?? a.startsAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }), a.status === "confirmed" || a.status === "arrived" ? tr("Confirmed") : "", dt(a.startsAt, { weekday: "short", day: "numeric", month: "short" }), a.jobId ? tr("Job opened") : tr("After check-in")][i]!, on: i <= RANK[a.status]! && !(closed && i > 0) }));
   if (closed) steps[1] = { n: tr(st[0]), when: a.status === "cancelled" ? (a.cancelReason ?? tr("Reason saved")) : tr("Customer did not come"), on: true };
@@ -77,7 +78,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
           <Card id="d3" title={tr("Messages")}>
             <div className="flex flex-col gap-2.5">
               {a.sendWhatsapp !== false && <div className="max-w-[80%] self-end rounded-xl bg-[#e7f5dc] px-3.5 py-2.5 text-sm leading-normal">{confirmText}<br /><span className="text-xs text-ink-2">{tr("Confirmation text for {a}", { a: first })}</span></div>}
-              {a.remindDayBefore && open && <div className="max-w-[80%] self-end rounded-xl bg-[#e7f5dc] px-3.5 py-2.5 text-sm leading-normal">{tr("Reminder: kal aapki")} {carName(a.vehicle)} {tr("ki service hai.")}<br /><span className="text-xs text-ink-2">{tr("Send this yourself the day before")}</span>{a.customer?.phone && sendWa && <a href={waLink(a.customer.phone, `${tr("Reminder: kal aapki")} ${carName(a.vehicle)} ${tr("ki service hai.")}`) ?? undefined} target="_blank" rel="noreferrer" className="ml-2 text-xs font-semibold">{tr("Send reminder")}</a>}</div>}
+              {a.remindDayBefore && open && <div className="max-w-[80%] self-end rounded-xl bg-[#e7f5dc] px-3.5 py-2.5 text-sm leading-normal">{remindText}<br /><span className="text-xs text-ink-2">{tr("Send this yourself the day before")}</span>{a.customer?.phone && sendWa && <a href={waLink(a.customer.phone, remindText) ?? undefined} target="_blank" rel="noreferrer" className="ml-2 text-xs font-semibold">{tr("Send reminder")}</a>}</div>}
             </div>
             <div className="flex flex-wrap items-end gap-2.5">
               <div className="flex min-w-[220px] flex-1 flex-col gap-1.5"><label htmlFor="ad-msg" className="text-[13px] font-semibold text-ink-2">{tr("Send a message")}</label><input id="ad-msg" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={tr("Type in Hindi or English")} className={FIELD_INPUT} /></div>

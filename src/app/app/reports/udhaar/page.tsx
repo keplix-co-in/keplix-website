@@ -11,7 +11,7 @@ import { todayIST } from "@/lib/dates";
 import { ageingTables, oneBook } from "@/lib/reportFile";
 import { rangeLong } from "@/lib/reportPeriod";
 import { DownloadMenu } from "@/components/DownloadMenu";
-import { waLink } from "@/lib/moneyUi";
+import { duesReminder, waLink } from "@/lib/moneyUi";
 import { useState } from "react";
 
 const GRID = "grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_minmax(0,.7fr)_minmax(0,.9fr)_minmax(0,1fr)_90px]";
@@ -32,7 +32,7 @@ export default function AgeingReport() {
   const oldest = rows.reduce<(typeof rows)[number] | null>((m, c) => (!m || c.ageDays > m.ageDays ? c : m), null);
   const over30 = rows.filter((c) => c.ageDays > 30).reduce((s, c) => s + c.balancePaise, 0);
   const max = Math.max(1, ...(d?.buckets ?? []).map((b) => b.totalPaise));
-  const msg = (n: string, p: number) => `Namaste ${n}, a gentle reminder from ${me?.garage.name ?? "the garage"}: ${formatPaise(p)} is pending. Thank you.`;
+  const msg = (c: { customer: { name: string }; balancePaise: number; link?: string | null }) => duesReminder(c.customer.name, me?.garage.name, c.balancePaise, c.link);
   const empty = d && rows.length === 0;
   return (
     <Page>
@@ -44,7 +44,7 @@ export default function AgeingReport() {
         </TitleBlock>
       </div>
       {q.isLoading && <Loading />}<ErrorNote error={q.error ?? remind.error ?? over.error} />
-      {bulk && <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]"><h2 className="m-0 font-sans text-[17px] font-[650]">{bulk.length === 0 ? tr("No one is over 30 days.") : tr("{a} reminder{b} logged. Open each to send on WhatsApp.", { a: bulk.length, b: bulk.length === 1 ? "" : "s" })}</h2>{bulk.map((c) => <a key={c.customer.id} target="_blank" rel="noreferrer" className="text-sm font-semibold" href={waLink(c.customer.phone, msg(c.customer.name, c.balancePaise))}>{c.customer.name} · {formatPaise(c.balancePaise)}</a>)}</section>}
+      {bulk && <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]"><h2 className="m-0 font-sans text-[17px] font-[650]">{bulk.length === 0 ? tr("No one is over 30 days.") : tr("{a} reminder{b} logged. Open each to send on WhatsApp.", { a: bulk.length, b: bulk.length === 1 ? "" : "s" })}</h2>{bulk.map((c) => <a key={c.customer.id} target="_blank" rel="noreferrer" className="text-sm font-semibold" href={waLink(c.customer.phone, msg(c))}>{c.customer.name} · {formatPaise(c.balancePaise)}</a>)}</section>}
       {d && (
         <div className={TILE_GRID}>
           <Tile label={tr("Total dues")} value={formatPaise(total)} note={rows.length ? (rows.length === 1 ? tr("1 customer") : tr("{a} customers", { a: rows.length })) : tr("No one owes you")} color={rows.length ? "#b42318" : "#15803d"} />
@@ -79,7 +79,7 @@ export default function AgeingReport() {
                   <span role="cell">{tr("{a} days", { a: c.ageDays })}</span>
                   <span role="cell" className="text-right font-[650] tabular-nums">{formatPaise(c.balancePaise)}</span>
                   <span role="cell"><Chip tone={B[c.bucket]?.tone ?? "received"}>{tr(d.buckets.find((b) => b.key === c.bucket)?.label ?? c.bucket)}</Chip></span>
-                  <span role="cell" className="text-right">{canRemind && <a target="_blank" rel="noreferrer" href={waLink(c.customer.phone, msg(c.customer.name, c.balancePaise))} onClick={() => remind.mutate(c.customer.id)} className={btnClass("small")}>{tr("Remind")}</a>}</span>
+                  <span role="cell" className="text-right">{canRemind && <a target="_blank" rel="noreferrer" href={waLink(c.customer.phone, msg(c))} onClick={() => remind.mutate(c.customer.id)} className={btnClass("small")}>{tr("Remind")}</a>}</span>
                 </div>
               ))}
             </TableShell>

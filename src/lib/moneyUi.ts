@@ -1,4 +1,5 @@
 import { mobile10 } from "./phone";
+import { formatPaise } from "./money";
 /** Shared helpers for the money pages (bill numbers, amount in words, CSV). */
 
 /** Financial year label for a date: Apr-Mar, e.g. 9 Dec 2026 -> "26-27". */
@@ -61,5 +62,8 @@ export function waLink(phone: string | null | undefined, text: string) {
   const num = d ? `91${d}` : "";
   return `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
 }
+/** The WhatsApp words for money due. `link` opens the customer's own list of open bills; the server gives it only to roles that may send reminders. */
+export const duesReminder = (name: string, garage: string | undefined, paise: number, link?: string | null) =>
+  `Namaste ${name}, a gentle reminder from ${garage ?? "the garage"}: ${formatPaise(paise)} is pending.${link ? ` See your bills and pay here: ${link}` : ""} Thank you.`;
 export const fmtDay = (iso: string) => new Date(`${iso}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 export const fmtDayLong = (iso: string) => new Date(`${iso}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });

@@ -2,7 +2,7 @@
 import { useT } from "@/lib/i18n";
 import { errorText } from "@/lib/serverText";
 import { useEffect, useRef, useState } from "react";
-import { Ico, ICON, shrink } from "@/components/steps";
+import { Ico, ICON, shrink, smallPhoto } from "@/components/steps";
 
 export const JOB_PHOTO_LIMIT = 10;
 const BTN = "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold disabled:cursor-default disabled:opacity-50";
@@ -45,7 +45,7 @@ export function JobPhotos({ saved, onSave }: { saved: number; onSave: (dataUrl: 
     const c = document.createElement("canvas");
     c.width = Math.round(v.videoWidth * r); c.height = Math.round(v.videoHeight * r);
     c.getContext("2d")!.drawImage(v, 0, 0, c.width, c.height);
-    const shot = c.toDataURL("image/jpeg", 0.6);
+    const shot = smallPhoto(c);
     setTray((t) => [...t, shot]);
     if (room === 1) stop();
   };

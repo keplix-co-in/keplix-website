@@ -87,7 +87,7 @@ function More({ id }: { id: string }) {
     <>
       {(address || second) && <Block title={tr("More about the customer")}>{address && <KV k={tr("Address")} v={address} />}{second && <KV k={tr("Second contact")} v={second} />}</Block>}
       {note && <Block title={tr("Note from the counter")}><span className="whitespace-pre-wrap text-[15px]">{note}</span></Block>}
-      {shots.length > 0 && <Block title={tr("Photos at check-in")}><div className="flex flex-wrap gap-2">{shots.map((p) => <figure key={p.id} className="m-0 flex flex-col gap-0.5"><JobPhoto src={p.dataUrl} alt={p.label ?? p.slot ?? tr("Photo")} className="h-24 w-32 border border-ink object-cover" /><figcaption className="text-xs">{p.label ?? p.slot}</figcaption></figure>)}</div></Block>}
+      {shots.length > 0 && <Block title={tr("Photos at check-in")}><div className="flex flex-wrap gap-2">{shots.map((p) => <figure key={p.id} className="m-0 flex flex-col gap-0.5"><JobPhoto eager src={p.dataUrl} alt={p.label ?? p.slot ?? tr("Photo")} className="h-24 w-32 border border-ink object-cover" /><figcaption className="text-xs">{p.label ?? p.slot}</figcaption></figure>)}</div></Block>}
     </>
   );
 }

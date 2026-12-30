@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
 import { formatPaise } from "@/lib/money";
-import { waLink } from "@/lib/moneyUi";
+import { duesReminder, waLink } from "@/lib/moneyUi";
 import { ErrorNote } from "@/components/ui";
 import { PhDenied } from "./index";
 
@@ -18,7 +18,7 @@ export function PhUdhaar() {
   const remind = useMutation({ mutationFn: (id: string) => api.udhaarRemind(id, "whatsapp"), onSuccess: () => void qc.invalidateQueries({ queryKey: ["udhaar"] }) });
   const bulk = useMutation({ mutationFn: () => api.udhaarRemindOver(30), onSuccess: () => void qc.invalidateQueries({ queryKey: ["udhaar"] }) });
   // The tap must open WhatsApp itself: the server only notes that a reminder was sent, it never sends one.
-  const wa = (c: { customer: { name: string; phone?: string | null }; balancePaise: number }) => waLink(c.customer.phone, `Namaste ${c.customer.name}, a gentle reminder from ${me?.garage.name ?? "the garage"}: ${formatPaise(c.balancePaise)} is pending. Thank you.`);
+  const wa = (c: { customer: { name: string; phone?: string | null }; balancePaise: number; link?: string | null }) => waLink(c.customer.phone, duesReminder(c.customer.name, me?.garage.name, c.balancePaise, c.link));
   const sent = bulk.data?.customers;
   if (!allowed) return <PhDenied text={tr("Customer dues are for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles.")} />;
   const d = q.data; const rows = d?.customers ?? []; const late = rows.filter((r) => r.ageDays > 30);
