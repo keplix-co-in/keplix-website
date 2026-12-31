@@ -1,6 +1,7 @@
 "use client";
 import { useT, tk } from "@/lib/i18n";
 import { useState } from "react";
+import { csvBlob, csvCell } from "@/lib/exportFiles";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type AttStatus } from "@/lib/api";
@@ -40,7 +41,7 @@ export default function Attendance() {
   const isThisMonth = month === monthIST();
   function csv() {
     const rows = [["Staff", "Role", ...days.map((d) => d.slice(8)), "P", "A", "H", "L", "OT h"], ...staff.map((s) => { const sm = q.data!.summary[s.membershipId] ?? {}; return [s.name, s.role, ...days.map((d) => { const v = map.get(`${s.membershipId}|${d}`); return v ? CODE[v] : ""; }), sm.present ?? 0, sm.absent ?? 0, sm.half ?? 0, sm.leave ?? 0, ((q.data!.overtime[s.membershipId] ?? 0) / 60)]; })];
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map((c) => `"${c}"`).join(",")).join("\n")], { type: "text/csv" })); a.download = `attendance-${month}.csv`; a.click(); URL.revokeObjectURL(a.href);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(csvBlob(rows.map((r) => r.map(csvCell).join(",")).join("\n"))); a.download = `attendance-${month}.csv`; a.click(); URL.revokeObjectURL(a.href);
   }
   const mon = MONTH(month).split(" ")[0];
   const upto = isThisMonth ? Number(today.slice(8)) : days.length;

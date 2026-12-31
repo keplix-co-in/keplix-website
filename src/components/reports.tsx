@@ -2,15 +2,16 @@
 import { useT } from "@/lib/i18n";
 import type { ReactNode } from "react";
 import { formatPaise } from "@/lib/money";
+import { csvBlob, csvCell } from "@/lib/exportFiles";
 import type { Book } from "@/lib/reportBook";
 import { Crumb, PageHeader } from "@/components/ui";
 import { DownloadMenu } from "@/components/DownloadMenu";
 
 /** Download rows as a CSV file (opens in Excel). */
 export function downloadCsv(name: string, rows: (string | number)[][]) {
-  const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const csv = rows.map((r) => r.map(csvCell).join(",")).join("\n");
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `${name}.csv`; a.click(); URL.revokeObjectURL(a.href);
+  a.href = URL.createObjectURL(csvBlob(csv)); a.download = `${name}.csv`; a.click(); URL.revokeObjectURL(a.href);
 }
 
 /** Report page head: "All reports" crumb, title, subtitle and one Download button (Excel or PDF). */

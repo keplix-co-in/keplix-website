@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
 import { formatPaise } from "@/lib/money";
-import { waLink } from "@/lib/moneyUi";
+import { duesReminder, waLink } from "@/lib/moneyUi";
 import { ErrorNote } from "@/components/ui";
 import { PhDenied } from "./index";
 
@@ -18,7 +18,7 @@ export function PhUdhaar() {
   const remind = useMutation({ mutationFn: (id: string) => api.udhaarRemind(id, "whatsapp"), onSuccess: () => void qc.invalidateQueries({ queryKey: ["udhaar"] }) });
   const bulk = useMutation({ mutationFn: () => api.udhaarRemindOver(30), onSuccess: () => void qc.invalidateQueries({ queryKey: ["udhaar"] }) });
   // The tap must open WhatsApp itself: the server only notes that a reminder was sent, it never sends one.
-  const wa = (c: { customer: { name: string; phone?: string | null }; balancePaise: number }) => waLink(c.customer.phone, `Namaste ${c.customer.name}, a gentle reminder from ${me?.garage.name ?? "the garage"}: ${formatPaise(c.balancePaise)} is pending. Thank you.`);
+  const wa = (c: { customer: { name: string; phone?: string | null }; balancePaise: number; link?: string | null }) => waLink(c.customer.phone, duesReminder(c.customer.name, me?.garage.name, c.balancePaise, c.link));
   const sent = bulk.data?.customers;
   if (!allowed) return <PhDenied text={tr("Customer dues are for the owner, manager and accountant. Ask the owner if you need it. Roles are set in Staff and roles.")} />;
   const d = q.data; const rows = d?.customers ?? []; const late = rows.filter((r) => r.ageDays > 30);
@@ -40,8 +40,8 @@ export function PhUdhaar() {
           </div>))}</section>
         <ErrorNote error={remind.error ?? bulk.error} />
         {sent && <section className="flex flex-col gap-1 rounded-2xl border border-line bg-white p-3.5" aria-label={tr("Reminders to send")}>
-          <h2 className="m-0 font-sans text-base font-[650] tracking-normal">{sent.length === 0 ? tr("No one is over 30 days. Nice.") : tr("{a} reminder{b} logged. Open each to send on WhatsApp.", { a: sent.length, b: sent.length === 1 ? "" : "s" })}</h2>
-          {sent.map((c) => <a key={c.customer.id} target="_blank" rel="noreferrer" href={wa(c)} className="inline-flex min-h-11 items-center text-sm font-semibold">{c.customer.name} · {formatPaise(c.balancePaise)}</a>)}</section>}
+          <h2 className="m-0 font-sans text-base font-[650] tracking-normal">{sent.length === 0 ? tr("No one is over 30 days. Nice.") : tr("{a} reminder{b} to send. Open each to send on WhatsApp.", { a: sent.length, b: sent.length === 1 ? "" : "s" })}</h2>
+          {sent.map((c) => <a key={c.customer.id} onClick={() => remind.mutate(c.customer.id)} target="_blank" rel="noreferrer" href={wa(c)} className="inline-flex min-h-11 items-center text-sm font-semibold">{c.customer.name} · {formatPaise(c.balancePaise)}</a>)}</section>}
         {manage && late.length > 0 && !sent && <button type="button" disabled={bulk.isPending} onClick={() => bulk.mutate()} className="min-h-12 cursor-pointer rounded-xl border-0 bg-ink text-[15px] font-semibold text-paper">{tr("Remind all who are late ({a})", { a: late.length })}</button>}
         <span className="text-[13px] text-ink-2">{tr("Reminders go from your own WhatsApp number when you tap Remind.")}</span></>)}
       {d && rows.length === 0 && <section className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-white px-5 py-8 text-center"><span className="text-base font-[650]">{tr("No dues. Nice.")}</span><span className="text-sm text-ink-2">{tr("Every customer has paid. New dues show here when you save a part payment.")}</span></section>}

@@ -11,13 +11,16 @@ import { Plate, carName, jobNo } from "@/components/work";
 import { Ico, ICON } from "@/components/steps";
 import { JobPhotos } from "@/components/jobflow/JobPhotos";
 import { PH_CHIP, PhChip, PhDenied } from "./index";
-import { ErrorNote } from "@/components/ui";
+import { ErrorNote, Loading } from "@/components/ui";
+import { SendCarLink } from "@/components/jobflow/SendCarLink";
+import { useMe } from "@/hooks/useMe";
 
 /** Ph-JobWork: the mechanic's phone screen for one car. Tasks to tick, photos, ask for a part, work done · tell the counter. No prices. */
 const TONE: Record<string, [string, keyof typeof PH_CHIP]> = { received: [tk("Received"), "grey"], inspecting: [tk("Received"), "grey"], estimate_sent: [tk("Waiting"), "amber"], approved: [tk("Approved"), "blue"], in_progress: [tk("In work"), "blue"], qc: [tk("Done"), "green"], ready: [tk("Done"), "green"], delivered: [tk("Done"), "green"] };
 export function PhJobWork({ id }: { id: string }) {
   const tr = useT();
   const qc = useQueryClient();
+  const garage = useMe().data?.garage.name;
   const q = useQuery({ queryKey: ["job", id], queryFn: () => api.job(id) });
   const photos = useQuery({ queryKey: ["job-photos", id], queryFn: () => steps.photos(id, "job") });
   const [sheet, setSheet] = useState(false); const [part, setPart] = useState(""); const [sent, setSent] = useState(false);
@@ -30,7 +33,7 @@ export function PhJobWork({ id }: { id: string }) {
   // 403/404: the server hides jobs given to someone else. Anything else (no internet, server busy) is not about the role.
   if (q.error instanceof ApiError && (q.error.status === 403 || q.error.status === 404)) return <PhDenied title={tr("You cannot open this job")} text={tr("It may be given to someone else, or it is not in this garage. Ask the owner or manager to give it to you.")} />;
   if (q.isError && !j) return <div className="flex flex-col gap-3"><ErrorNote error={q.error} /><button type="button" onClick={() => void q.refetch()} className="min-h-11 cursor-pointer self-start rounded-xl border border-line-strong bg-white px-4 text-sm font-semibold">{tr("Try again")}</button></div>;
-  if (!j) return <p className="p-4 text-sm text-muted">{tr("Loading…")}</p>;
+  if (!j) return <div className="p-4"><Loading /></div>;
   // the server sends a full number only to people the owner allows; a masked one contains x
   const digits = /x/i.test(j.customer?.phone ?? "") ? "" : (j.customer?.phone ?? "").replace(/\D/g, "").slice(-10);
   const [label, tone] = TONE[j.status] ?? [tk("Received"), "grey"];
@@ -77,6 +80,7 @@ export function PhJobWork({ id }: { id: string }) {
         {!locked && <button type="button" disabled={done.isPending || workDoneBlocked(j.status, j.lines ?? [])} onClick={() => done.mutate()} className="min-h-[52px] cursor-pointer rounded-xl border-0 bg-accent text-base font-semibold text-white disabled:opacity-50">{tr("Work done · tell the counter")}</button>}
         {!locked && workDoneBlocked(j.status, j.lines ?? []) && <span className="text-[13px] font-semibold text-[#7a4b05]">{tr("Nothing is approved yet. Get the customer's yes first.")}</span>}
         {finished && <div role="status" className="rounded-xl bg-[#d8f3e1] p-3.5 text-[15px] font-semibold text-[#135c32]">{tr("Work done. The counter has been told.")}</div>}
+        <SendCarLink jobId={id} status={j.status} hasBill={!!j.bill} phone={j.customer?.phone} plate={j.vehicle?.plate} garage={garage} />
       </div>
     </div>
   );

@@ -4,7 +4,7 @@ import { btnClass } from "@/components/work";
 import { Ico, ICON } from "@/components/steps";
 
 /** Board "Actions" on the job card. The owner and manager go to the bill; a mechanic only tells the counter. Nobody without bills.create sees a bill link. */
-export function WorkDoneActions({ canBill, isMech, busy, onWorkDone, waHref, blocked }: { canBill: boolean; isMech: boolean; busy?: boolean; /** why the work cannot be marked done yet */ blocked?: string; onWorkDone: () => void; waHref?: string }) {
+export function WorkDoneActions({ canBill, isMech, busy, onWorkDone, blocked }: { canBill: boolean; isMech: boolean; busy?: boolean; /** why the work cannot be marked done yet */ blocked?: string; onWorkDone: () => void; }) {
   const tr = useT();
   const why = blocked ? <span className="text-[13px] font-semibold text-[#7a4b05]">{blocked}</span> : null;
   if (isMech) {
@@ -22,7 +22,6 @@ export function WorkDoneActions({ canBill, isMech, busy, onWorkDone, waHref, blo
     <>
       <button type="button" disabled={busy || !!blocked} onClick={onWorkDone} className={btnClass("primary", blocked ? "opacity-50" : "")}><Ico d={ICON.check} />{tr("Work done · go to bill")}</button>
       {why}
-      {waHref && <a href={waHref} target="_blank" rel="noreferrer" className={btnClass("secondary")}><Ico d={ICON.send} />{tr("Send updates on WhatsApp")}</a>}
     </>
   );
 }

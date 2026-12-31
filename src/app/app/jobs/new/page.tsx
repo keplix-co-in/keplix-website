@@ -6,8 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PhoneSplit } from "@/components/phone";
 import { PhNewJob } from "@/components/phone/PhNewJob";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { useCan, useMe } from "@/hooks/useMe";
+import { useLeaveWarning } from "@/hooks/useLeaveWarning";
 import { formatPlate, normalizePlate } from "@/lib/plate";
 import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, ASIDE_CARD, Btn, CheckRow, FIELD_GRID, FIELD_INPUT, FIELD_TEXTAREA, FORM_ASIDE, FORM_COLS, FORM_MAIN, FormSection, LField, NoAccess, Page, TitleBlock, carName } from "@/components/work";
@@ -57,6 +58,7 @@ function NewJob() {
   const [marks, setMarks] = useState<Mark[]>([]); const [photos, setPhotos] = useState<Record<string, string>>({}); const [belong, setBelong] = useState<string[]>([]);
   const [mechanic, setMechanic] = useState(""); const [promise, setPromise] = useState(""); const [sign, setSign] = useState<Signature | null>(null);
   const [err, setErr] = useState<unknown>(null); const [busy, setBusy] = useState(false);
+  useLeaveWarning(!busy && !!(name || phone || company || makeModel || (complaint && complaint !== (sp.get("complaint") ?? "")) || voice || marks.length || Object.keys(photos).length || belong.length || sign));
   const names = useQuery({ queryKey: ["service-names"], queryFn: api.serviceNames, enabled: can("jobs.create") });
   // the garage's own services; the common problems only until the catalogue has something
   const chips = names.data?.fromCatalogue ? names.data.services.map((s) => s.name) : CHIPS;
@@ -234,6 +236,7 @@ function NewJob() {
               <SignPad name={custName ?? ""} value={sign} onChange={setSign} />
             </section>
             {phoneOwnerOf(err) ? <PhoneOwner owner={phoneOwnerOf(err)!} busy={busy} onUse={() => void save(phoneOwnerOf(err)!.customerId)} onChange={() => { setErr(null); setPhone(""); document.getElementById("cphone")?.focus(); }} /> : <ErrorNote error={err} />}
+            {err instanceof ApiError && err.code === "NETWORK" && <p className="m-0 text-sm">{tr("Press Save again: it will not make a second job.")} <a href="/app/jobs" target="_blank" rel="noreferrer" className="font-semibold text-accent">{tr("Check the Jobs board")}</a></p>}
             <div className="flex flex-col gap-2.5">
               <Btn type="submit" disabled={busy || blocked || !custOk || !carOk || !complaint.trim()}><Ico d={ICON.check} />{busy ? tr("Creating…") : tr("Save and go to estimate")}</Btn>
               <ALink href="/app/jobs">{tr("Cancel")}</ALink>

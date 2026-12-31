@@ -137,7 +137,7 @@ export default function GarageSettings() {
               <div className="flex flex-col gap-1">
                 <span className="text-[13px] font-semibold">{tr("Garage logo, square")}</span>
                 <span className="text-[13px] text-muted">{tr("PNG or JPG, up to 2 MB. Printed at the top of bills and estimates.")}</span>
-                {edit && <div className="flex gap-2"><label className="cursor-pointer text-sm font-semibold underline">{logo ? tr("Change") : tr("Upload")}<input type="file" accept="image/png,image/jpeg" hidden onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; if (file.size > 2 * 1024 * 1024) { setErr(tr("Logo must be 2 MB or smaller.")); return; } set("logoDataUrl", await shrink(file, 240)); }} /></label>{logo && <button type="button" className="text-sm font-semibold underline" onClick={() => set("logoDataUrl", "")}>{tr("Remove")}</button>}</div>}
+                {edit && <div className="flex gap-2"><label className="cursor-pointer text-sm font-semibold underline">{logo ? tr("Change") : tr("Upload")}<input type="file" accept="image/png,image/jpeg" hidden onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; if (file.size > 2 * 1024 * 1024) { setErr(tr("Logo must be 2 MB or smaller.")); return; } set("logoDataUrl", await shrink(file, 240, true)); }} /></label>{logo && <button type="button" className="text-sm font-semibold underline" onClick={() => set("logoDataUrl", "")}>{tr("Remove")}</button>}</div>}
               </div>
             </div>
             {me.data?.role.key === "owner" && <Field label={tr("Owner name")} hint={tr("Your own name, shown on jobs and in the audit log.")}><Input value={ownerEdit ?? me.data.user.name} onChange={(e) => setOwnerEdit(e.target.value)} maxLength={100} /></Field>}
@@ -160,7 +160,7 @@ export default function GarageSettings() {
             {gst !== "regular" && <p className={NOTE}>{tr(GST_NOTE[gst])}</p>}
             <p className="text-[13px] text-muted">{tr("Change the GST type only at the start of a financial year. Past bills never change.")}</p>
             <div className="grid gap-3.5 md:grid-cols-2">
-              <Field label={tr("Bill prefix")} hint={tr("Numbers go up by one and never repeat. A new prefix starts a new series.")}><Input value={f.invoicePrefix ?? ""} disabled={!edit} onChange={(e) => set("invoicePrefix", e.target.value)} maxLength={12} placeholder="INV/26-27/" /></Field>
+              <Field label={tr("Bill prefix")} hint={!(f.invoicePrefix ?? "").trim() ? tr("Type a prefix, for example INV-.") : tr("Numbers go up by one and never repeat. A new prefix starts a new series.")}><Input value={f.invoicePrefix ?? ""} disabled={!edit} onChange={(e) => set("invoicePrefix", e.target.value)} maxLength={12} placeholder="INV/26-27/" /></Field>
               <Field label={tr("Next bill number")} hint={g.lastBill ? tr("The last bill was {a}.", { a: `${f.invoicePrefix ?? ""}${pad(g.lastBill.number)}${g.lastBill.customerName ? ` (${g.lastBill.customerName})` : ""}` }) : tr("No bill made yet.")}><Input inputMode="numeric" value={f.nextBill ?? String(g.nextBillNumber)} disabled={!edit} onChange={(e) => set("nextBill", e.target.value.replace(/\D/g, ""))} /></Field>
             </div>
             {gst !== "unregistered" && (

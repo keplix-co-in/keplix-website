@@ -23,6 +23,8 @@ export interface CustomerFull extends Customer {
   complaints?: { id: string; no: string; text: string; workType?: string; status: string; createdAt: string; jobLabel?: string }[];
 }
 export interface Slot { time: string; startsAt: string; capacity: number; booked: number; free: number }
+/** A time that has already gone by is not offered. graceMin lets the desk book a slot that has just begun. */
+export const stillOpen = (startsAt: string, graceMin = 0) => new Date(startsAt).getTime() > Date.now() - graceMin * 60_000;
 export interface Slots { date: string; open: boolean; reason: string | null; capacity: number; slots: Slot[] }
 export type ApptFull = Appointment & {
   number?: number | null; kind?: string; pickupNeeded?: boolean; pickupAddress?: string | null; customerNote?: string | null;
@@ -38,7 +40,7 @@ export interface BookingView { settings: BookingSettings; garage: { name: string
 export const apiE = {
   customerList: (p: { q?: string; filter?: string }) => request<CustomerList>(`/customers${qs(p)}`),
   customerFull: (id: string) => request<{ customer: CustomerFull }>(`/customers/${id}`).then((r) => r.customer),
-  patchCustomer: (id: string, b: Partial<{ name: string; phone: string; notes: string | null; area: string | null; language: string | null; whatsappOk: boolean; type: "person" | "company"; companyName: string | null; gstin: string | null; contactName: string | null; contactPhone: string | null; street: string | null; city: string | null; state: string | null; pincode: string | null }>) => request<{ customer: Customer }>(`/customers/${id}`, { method: "PATCH", body: body(b) }),
+  patchCustomer: (id: string, b: Partial<{ seen: Record<string, string | boolean | null>; name: string; phone: string; notes: string | null; area: string | null; language: string | null; whatsappOk: boolean; type: "person" | "company"; companyName: string | null; gstin: string | null; contactName: string | null; contactPhone: string | null; street: string | null; city: string | null; state: string | null; pincode: string | null }>) => request<{ customer: Customer }>(`/customers/${id}`, { method: "PATCH", body: body(b) }),
   importCustomers: (rows: { name: string; phone: string; plate?: string; car?: string }[], dryRun: boolean, consentBasis?: ConsentBasis) => request<ImportResult>("/customers/import", { method: "POST", body: body({ rows, dryRun, ...(consentBasis ? { consentBasis } : {}) }) }),
   statement: (id: string, p: { from?: string; to?: string } = {}) => request<Statement>(`/customers/${id}/statement${qs(p)}`),
   slots: (date: string) => request<Slots>(`/appointments/slots${qs({ date })}`),
@@ -87,6 +89,8 @@ export const apiC = {
   reviews: () => request<J>("/crm/reviews"),
   requestReviews: (jobIds: string[]) => post<WaSend>("/crm/reviews/request", { jobIds }),
   followUp: (id: string) => post(`/crm/reviews/${id}/follow-up`),
+  /** the customer's one link for a car: status, estimate, bill */
+  statusLink: (jobId: string) => request<{ url: string }>(`/crm/links/status/${jobId}`),
 };
 export const publicCrm = {
   status: (t: string) => request<J>(`/public/status/${t}`, { auth: false }),

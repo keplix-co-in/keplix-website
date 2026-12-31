@@ -106,9 +106,8 @@ describe("a mechanic does not see the bill", () => {
     expect(screen.queryByText(/Bill:/)).toBeNull();
   });
   it("owner or manager: 'Work done · go to bill'", () => {
-    render(<WorkDoneActions canBill isMech={false} onWorkDone={() => undefined} waHref="https://wa.me/919811022457" />);
+    render(<WorkDoneActions canBill isMech={false} onWorkDone={() => undefined} />);
     expect(screen.getByRole("button", { name: /Work done · go to bill/ })).toBeInTheDocument();
-    expect(screen.getByText("Send updates on WhatsApp")).toBeInTheDocument();
   });
   it("accountant: told the bill is not in their role", () => {
     render(<WorkDoneActions canBill={false} isMech={false} onWorkDone={() => undefined} />);

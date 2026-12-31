@@ -30,6 +30,8 @@ export function usePrintInEnglish() {
     return () => { printing = false; window.removeEventListener("beforeprint", before); window.removeEventListener("afterprint", after); };
   }, []);
 }
+/** The screen's language, for code that runs outside a component. */
+export const getLang = (): Lang => read();
 export const useLang = (): Lang => useSyncExternalStore(subscribe, read, () => "en");
 
 /** Marks text kept in a list as English (values never change). Translate it with tr() where it is drawn; the Hindi test checks every marked text. */

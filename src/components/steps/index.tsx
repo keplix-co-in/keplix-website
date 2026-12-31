@@ -113,14 +113,19 @@ export function LoadGate({ q, children }: { q: { isLoading: boolean; data?: J; e
   return <>{children(q.data)}</>;
 }
 
-/** Shrinks a camera photo to a small JPEG data URL (the API stores thumbnails, not originals). */
-export async function shrink(file: File, max = 360): Promise<string> {
+/** WebP is about a third smaller than JPEG. A browser that cannot write WebP (older Safari) hands back PNG, so use JPEG there. */
+export function smallPhoto(c: HTMLCanvasElement): string {
+  const webp = c.toDataURL("image/webp", 0.6);
+  return webp.startsWith("data:image/webp") ? webp : c.toDataURL("image/jpeg", 0.6);
+}
+/** Shrinks a camera photo to a small WebP or JPEG data URL (the API stores thumbnails, not originals). */
+export async function shrink(file: File, max = 360, jpegOnly = false): Promise<string> {
   const bmp = await createImageBitmap(file);
   const r = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
   c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r);
   c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", 0.6);
+  return jpegOnly ? c.toDataURL("image/jpeg", 0.6) : smallPhoto(c); // the garage logo must be PNG or JPG
 }
 export function PhotoPick({ onData, className = "", label, children }: { onData: (d: string) => void; className?: string; label: string; children: ReactNode }) {
   const ref = useRef<HTMLInputElement>(null);

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { apiE } from "@/lib/groupE";
+import { apiE, stillOpen } from "@/lib/groupE";
 import { startJob } from "@/lib/jobflow";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading, Phone } from "@/components/ui";
@@ -44,6 +44,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
   const code = a.number ? `A-${String(a.number).padStart(4, "0")}` : `A-${id.slice(-4).toUpperCase()}`;
   const first = a.customer?.name.split(/\s+/)[0] ?? "";
   const whenTxt = dt(a.startsAt, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).replace(",", ",");
+  const remindText = `Namaste ${first} ji, a reminder: your ${carName(a.vehicle)} is booked for service at ${me?.garage.name ?? "the garage"}, ${whenTxt}.`;
   const confirmText = `Namaste ${first} ji, your booking for your ${carName(a.vehicle)} at ${me?.garage.name ?? "the garage"} is confirmed: ${whenTxt}. ${a.pickupNeeded ? "Our driver will come to pick up your car. " : ""}Reply to this number if anything changes.`;
   const steps = [tr("Booked"), tr("Confirmed"), tr("Arrived"), tr("Job started")].map((n, i) => ({ n, when: [dt(a.createdAt ?? a.startsAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }), a.status === "confirmed" || a.status === "arrived" ? tr("Confirmed") : "", dt(a.startsAt, { weekday: "short", day: "numeric", month: "short" }), a.jobId ? tr("Job opened") : tr("After check-in")][i]!, on: i <= RANK[a.status]! && !(closed && i > 0) }));
   if (closed) steps[1] = { n: tr(st[0]), when: a.status === "cancelled" ? (a.cancelReason ?? tr("Reason saved")) : tr("Customer did not come"), on: true };
@@ -77,7 +78,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
           <Card id="d3" title={tr("Messages")}>
             <div className="flex flex-col gap-2.5">
               {a.sendWhatsapp !== false && <div className="max-w-[80%] self-end rounded-xl bg-[#e7f5dc] px-3.5 py-2.5 text-sm leading-normal">{confirmText}<br /><span className="text-xs text-ink-2">{tr("Confirmation text for {a}", { a: first })}</span></div>}
-              {a.remindDayBefore && open && <div className="max-w-[80%] self-end rounded-xl bg-[#e7f5dc] px-3.5 py-2.5 text-sm leading-normal">{tr("Reminder: kal aapki")} {carName(a.vehicle)} {tr("ki service hai.")}<br /><span className="text-xs text-ink-2">{tr("Send this yourself the day before")}</span>{a.customer?.phone && sendWa && <a href={waLink(a.customer.phone, `${tr("Reminder: kal aapki")} ${carName(a.vehicle)} ${tr("ki service hai.")}`) ?? undefined} target="_blank" rel="noreferrer" className="ml-2 text-xs font-semibold">{tr("Send reminder")}</a>}</div>}
+              {a.remindDayBefore && open && <div className="max-w-[80%] self-end rounded-xl bg-[#e7f5dc] px-3.5 py-2.5 text-sm leading-normal">{remindText}<br /><span className="text-xs text-ink-2">{tr("Send this yourself the day before")}</span>{a.customer?.phone && sendWa && <a href={waLink(a.customer.phone, remindText) ?? undefined} target="_blank" rel="noreferrer" className="ml-2 text-xs font-semibold">{tr("Send reminder")}</a>}</div>}
             </div>
             <div className="flex flex-wrap items-end gap-2.5">
               <div className="flex min-w-[220px] flex-1 flex-col gap-1.5"><label htmlFor="ad-msg" className="text-[13px] font-semibold text-ink-2">{tr("Send a message")}</label><input id="ad-msg" value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={tr("Type in Hindi or English")} className={FIELD_INPUT} /></div>
@@ -89,7 +90,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
               <div className="grid gap-3.5 md:grid-cols-2">
                 <div className="flex flex-col gap-1.5"><label htmlFor="ad-day" className="text-[13px] font-semibold text-ink-2">{tr("New day")}</label><input id="ad-day" type="date" min={todayIST()} value={rDay} onChange={(e) => { setRDay(e.target.value); setRSlot(""); }} className={FIELD_INPUT} /></div>
                 <div className="flex flex-col gap-1.5"><label htmlFor="ad-slot" className="text-[13px] font-semibold text-ink-2">{tr("New slot")}</label>
-                  <select id="ad-slot" value={rSlot} onChange={(e) => setRSlot(e.target.value)} className={FIELD_INPUT}><option value="">{slots.data && !slots.data.open ? slots.data.reason ?? tr("Closed") : tr("Choose…")}</option>{slots.data?.slots.map((s) => <option key={s.time} value={s.time}>{s.time} · {s.free} {s.free === 1 ? "place" : "places"} {tr("free")}</option>)}</select>
+                  <select id="ad-slot" value={rSlot} onChange={(e) => setRSlot(e.target.value)} className={FIELD_INPUT}><option value="">{slots.data && !slots.data.open ? slots.data.reason ?? tr("Closed") : tr("Choose…")}</option>{slots.data?.slots.filter((s) => stillOpen(s.startsAt, 30)).map((s) => <option key={s.time} value={s.time}>{s.time} · {s.free} {s.free === 1 ? "place" : "places"} {tr("free")}</option>)}</select>
                   <span className="text-[13px] text-muted">{tr("After moving it, tap Send on WhatsApp to tell the customer.")}</span></div>
               </div>
               <div className="flex gap-2.5"><Btn disabled={!rSlot || patch.isPending} onClick={() => patch.mutate({ startsAt: istLocalToIso(`${rDay}T${rSlot}`), status: "booked" })}>{IC("M5 12l5 5 9-10")}{tr("Move appointment")}</Btn><Btn kind="secondary" onClick={() => setPanel("")}>{tr("Keep as it is")}</Btn></div>

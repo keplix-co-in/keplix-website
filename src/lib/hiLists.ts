@@ -240,7 +240,6 @@ export const HI_LISTS: Record<string, string> = {
   "Record a payment": "पेमेंट दर्ज करें",
   "Confirm a UPI payment": "UPI पेमेंट पक्का करें",
   "See dues": "उधार देखें",
-  "Manage dues": "उधार संभालें",
   "See money totals": "पैसों का कुल जोड़ देखें",
   "See expenses": "खर्च देखें",
   "Add expenses": "खर्च जोड़ें",

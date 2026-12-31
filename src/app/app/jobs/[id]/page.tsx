@@ -29,7 +29,7 @@ import { PartAsks } from "@/components/jobflow/PartAsks";
 import { canTakeJobs } from "@/lib/staff";
 import { isPartAsk, workDoneBlocked } from "@/lib/jobflow";
 import { callablePhone } from "@/lib/phone";
-import { waLink } from "@/lib/wa";
+import { SendCarLink } from "@/components/jobflow/SendCarLink";
 import { RefundAdvance } from "@/components/finance/RefundAdvance";
 
 /** A car from an earlier day shows the day too; the time alone reads as today. */
@@ -108,6 +108,8 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   if (!can(["jobs.view_all", "jobs.view_own"])) return <Page><NoAccess need={tr("See all jobs")} phone={can("jobs.edit") ? tr("Job work is for mechanics and the counter. Ask the owner if you need it. Roles are set in Staff and roles.") : tr("Job cards with prices are for the counter and mechanics. Accounts see bills instead. Roles are set by the owner in Staff and roles.")} /></Page>;
   if (q.isLoading) return <Loading />;
   const j = q.data;
+  // a mechanic opening someone else's job by its address: say so, with a way back
+  if (!j && !can("jobs.view_all") && q.error instanceof ApiError && (q.error.status === 404 || q.error.status === 403)) return <Page><section role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-line bg-white p-6"><h1 className="m-0 font-heading text-xl font-bold">{tr("This job is not in your list")}</h1><p className="m-0 text-[15px] text-ink-2">{tr("You can open only the jobs given to you. If this should be yours, ask the owner or manager to give it to you.")}</p><ALink href="/app/jobs">{tr("My jobs")}</ALink></section></Page>;
   if (!j) return <ErrorNote error={q.error ?? new Error(tr("Job not found"))} />;
 
   const isMech = !can("jobs.view_all") && can("jobs.view_own");
@@ -123,7 +125,6 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   const estRows = pairLabour(waiting.filter((l) => !isPartAsk(l)));
   const wa = callablePhone(j.customer?.phone);
   // only when the car is ready and this role may see the whole number
-  const readyWa = j.status === "ready" ? waLink(j.customer?.phone, tr("Hello, your vehicle {a} is ready. You can come and collect it.", { a: j.vehicle?.plate ?? "" })) : null;
 
   const billable = lines.filter((l) => isBillable(approvalOf(l)));
   // waiting lines sit in the Estimate box until the customer says yes or no
@@ -197,11 +198,11 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
           ) : j.status === "ready" ? (
             canBill && <ALink kind="primary" href={`/app/jobs/${id}/bill`}>{tr("Make the bill")}</ALink>
           ) : (
-            j.status !== "cancelled" && can("jobs.edit") && <WorkDoneActions blocked={workDoneBlocked(j.status, lines) ? tr("Nothing is approved yet. Get the customer's yes first.") : undefined} canBill={canBill} isMech={isMech} busy={workDone.isPending} onWorkDone={() => workDone.mutate(isMech ? null : `/app/jobs/${id}/bill`)} waHref={wa ? `https://wa.me/${wa.length === 10 ? "91" + wa : wa}` : undefined} />
+            j.status !== "cancelled" && can("jobs.edit") && <WorkDoneActions blocked={workDoneBlocked(j.status, lines) ? tr("Nothing is approved yet. Get the customer's yes first.") : undefined} canBill={canBill} isMech={isMech} busy={workDone.isPending} onWorkDone={() => workDone.mutate(isMech ? null : `/app/jobs/${id}/bill`)} />
           )}
-          {!isMech && readyWa && <a href={readyWa} target="_blank" rel="noreferrer" className={btnClass("secondary")}>{tr("Tell the customer it is ready")}</a>}
           {!isMech && j.status === "delivered" && !j.bill && !!j.cancelledBills?.length && canBill && <ALink kind="primary" href={`/app/jobs/${id}/bill`}>{tr("Make the bill again")}</ALink>}
           {!isMech && can("bills.view") && (j.cancelledBills ?? []).map((c) => <Link key={c.id} href={`/app/bills/${c.id}`} className="text-[13px] text-bad">{tr("Bill #")}{c.number} {tr("was cancelled")}{c.cancelReason ? `: ${c.cancelReason}` : ""}</Link>)}
+              <SendCarLink jobId={id} status={j.status} hasBill={!!j.bill} phone={j.customer?.phone} plate={j.vehicle?.plate} garage={me?.garage.name} />
               <ALink href={`/app/jobs/${id}/print`}>{tr("Print job card")}</ALink>
           </RailCard>
           <Section id="cust-h" title={tr("Customer and mechanic")} className="gap-2.5">

@@ -32,7 +32,7 @@ beforeEach(() => {
   perms.list = manager; perms.role = "manager";
   mocks.customers.mockResolvedValue([]);
   mocks.serviceNames.mockResolvedValue({ fromCatalogue: true, services: [{ id: "s1", name: "Brake job", time: "45 min", online: true }] });
-  mocks.slots.mockResolvedValue({ open: true, reason: null, capacity: 4, slots: [{ time: "10:30", free: 3, capacity: 4 }] });
+  mocks.slots.mockResolvedValue({ open: true, reason: null, capacity: 4, slots: [{ time: "10:30", startsAt: new Date(Date.now() + 86_400_000).toISOString(), free: 3, capacity: 4 }] });
 });
 
 async function fillNew() {
@@ -46,8 +46,6 @@ async function fillNew() {
 
 describe("one booking form", () => {
   it("adds customer, car and booking with one button, and a retry never makes a second customer", async () => {
-    mocks.addCustomer.mockResolvedValue({ id: "c1", name: "Meera", phone: "9811022457" });
-    mocks.addVehicle.mockResolvedValue({ id: "v1", plate: "HR26EB1092" });
     mocks.book.mockRejectedValueOnce(new Error("Network down")).mockResolvedValue({ id: "a1", number: 7 });
     wrap(<NewAppointment />);
     await fillNew();
@@ -56,9 +54,10 @@ describe("one booking form", () => {
     await screen.findByText("Network down");
     fireEvent.click(screen.getByRole("button", { name: "Book appointment" }));
     await screen.findByText(/Booked A-0007 for Meera/);
-    expect(mocks.addCustomer).toHaveBeenCalledTimes(1);
-    expect(mocks.addVehicle).toHaveBeenCalledTimes(1);
-    expect(mocks.book).toHaveBeenLastCalledWith(expect.objectContaining({ customerId: "c1", vehicleId: "v1", serviceNote: "Brake job" }));
+    // one request saves all three, so a failed booking leaves no half-saved customer or car
+    expect(mocks.addCustomer).not.toHaveBeenCalled();
+    expect(mocks.addVehicle).not.toHaveBeenCalled();
+    expect(mocks.book).toHaveBeenLastCalledWith(expect.objectContaining({ customer: { name: "Meera", phone: "9811022457" }, plate: "HR26EB1092", serviceNote: "Brake job" }));
   });
   it("tells a role that cannot add customers", async () => {
     perms.list = ["appointments.view", "appointments.manage", "customers.view"];

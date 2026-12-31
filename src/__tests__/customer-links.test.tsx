@@ -45,29 +45,27 @@ it("estimate page shows a plain message for an expired link", async () => {
 
 const bill = { garage: { name: "Sharma Auto Works", phone: "9810000000", city: "Gurugram" }, customerName: "Neha", vehicle: { plate: "HR26EB1092" }, declined: [], upiUri: "upi://pay?pa=g@upi&am=1.00", upiAmountPaise: 118,
   bill: { id: "b1", number: 412, status: "issued", issuedAt: "2026-12-09T10:00:00Z", subtotalPaise: 100, taxPaise: 18, totalPaise: 118, paidPaise: 0, balancePaise: 118, lines: [], cgstPaise: 9, sgstPaise: 9 }, lastPayment: null };
-it("a reported UTR shows Waiting, never Paid, and keeps the fix link", async () => {
+it("a reported UTR shows Waiting, never Paid, and says to call the garage about a wrong UTR", async () => {
   publicBill.mockResolvedValue({ ...bill, pendingPayment: { utrLast4: "0281", amountPaise: 118, at: "2026-12-09T11:32:00Z" } });
   wrap(<PayView billId="b1" sig="s" />);
   expect(await screen.findByText("Waiting for the garage to confirm")).toBeTruthy();
   expect(screen.queryByText("Payment confirmed")).toBeNull();
   expect(screen.getByText("ending 0281")).toBeTruthy();
-  expect(screen.getByText("I typed the wrong UTR. Fix it")).toBeTruthy();
-  fireEvent.click(screen.getByText("I typed the wrong UTR. Fix it"));
-  expect(await screen.findByLabelText(/12-digit UTR/)).toBeTruthy();
+  expect(screen.getByText(/Call the garage and tell them the right one/)).toBeTruthy();
 });
 it("a bill already paid by UPI does not ask for the same money again while the garage checks", async () => {
   publicBill.mockResolvedValue({ ...bill, pendingPayment: { utrLast4: "0281", amountPaise: 118, at: "2026-12-09T11:32:00Z" } });
   wrap(<PayView billId="b1" sig="s" />);
   await screen.findByText("Waiting for the garage to confirm");
   expect(screen.queryByText(/with any UPI app/)).toBeNull();
-  fireEvent.click(screen.getByText("I typed the wrong UTR. Fix it"));
-  expect(await screen.findByLabelText(/12-digit UTR/)).toBeTruthy();
-  expect(screen.queryByText(/with any UPI app/)).toBeNull();
+  expect(screen.queryByLabelText(/12-digit UTR/)).toBeNull();
 });
 it("a part payment being checked still lets the customer pay the rest", async () => {
   publicBill.mockResolvedValue({ ...bill, pendingPayment: { utrLast4: "0281", amountPaise: 50, at: "2026-12-09T11:32:00Z" } });
   wrap(<PayView billId="b1" sig="s" />);
   expect(await screen.findByText(/with any UPI app/)).toBeTruthy();
+  expect(screen.getByLabelText(/12-digit UTR/)).toBeTruthy();
+  expect(screen.queryByText(/Nothing more for you to do/)).toBeNull();
 });
 it("a confirmed bill shows the receipt card", async () => {
   publicBill.mockResolvedValue({ ...bill, bill: { ...bill.bill, paidPaise: 118, balancePaise: 0 }, lastPayment: { utrLast4: "0281", method: "upi", at: "2026-12-09T11:42:00Z" } });

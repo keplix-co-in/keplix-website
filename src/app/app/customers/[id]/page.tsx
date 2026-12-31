@@ -3,8 +3,8 @@ import { useT, tk } from "@/lib/i18n";
 import { use, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
-import { apiC, apiE } from "@/lib/groupE";
+import { ApiError, api } from "@/lib/api";
+import { apiC, apiE, type CustomerFull } from "@/lib/groupE";
 import { useCan, useMe } from "@/hooks/useMe";
 import { useSeesCustomers } from "@/hooks/useSeesCustomers";
 import { ErrorNote, Loading } from "@/components/ui";
@@ -20,6 +20,8 @@ const TABS = [tk("Jobs"), tk("Bills & dues"), tk("Complaints"), tk("Reminders")]
 const mon = (d: string) => new Date(d).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 /** One customer: details (editable), vehicles with last service and next due, history tabs. Mechanics are refused by the server. */
+const formOf = (c: CustomerFull) => ({ type: c.type ?? "person" as const, name: c.name, phone: isPlaceholderPhone(c.phone) ? "" : (c.phone ?? ""), companyName: c.companyName ?? "", gstin: c.gstin ?? "", contactName: c.contactName ?? "", street: c.street ?? "", city: c.city ?? "", state: c.state ?? "", pincode: c.pincode ?? "" });
+
 export default function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const tr = useT();
   const { id } = use(params);
@@ -31,20 +33,40 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
   const [d, setD] = useState<{ type: "person" | "company"; name: string; phone: string; companyName: string; gstin: string; contactName: string; street: string; city: string; state: string; pincode: string } | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const refresh = () => void qc.invalidateQueries({ queryKey: ["customers"] });
-  const patch = useMutation({ mutationFn: (b: Parameters<typeof apiE.patchCustomer>[1]) => apiE.patchCustomer(id, b), onSuccess: () => { setNote(null); setD(null); refresh(); } });
+  // what this screen showed when typing began: only fields changed since then are sent, so two people editing do not undo each other
+  const [was, setWas] = useState<CustomerFull | null>(null);
+  type Patch = Parameters<typeof apiE.patchCustomer>[1];
+  const patch = useMutation({
+    mutationFn: ({ b, from }: { b: Patch; from: CustomerFull }) => apiE.patchCustomer(id, { ...b, seen: Object.fromEntries(Object.keys(b).map((k) => [k, ((from as unknown as Record<string, unknown>)[k] ?? null) as string | boolean | null])) }),
+    onSuccess: () => { setNote(null); setD(null); setWas(null); refresh(); },
+    onError: async (e, { from }) => {
+      if (!(e instanceof ApiError) || e.code !== "CHANGED_SINCE") return;
+      const now = (await q.refetch()).data; if (!now) return;
+      // keep what was typed here, take the other person's changes for the rest
+      if (d) { const old = formOf(from); setD({ ...formOf(now), ...Object.fromEntries(Object.entries(d).filter(([k, v]) => v !== old[k as keyof typeof old])) }); }
+      setWas(now);
+    },
+  });
   if (!allowed) return <Page><NoAccess need={tr("View customers")} phone={tr("Customer details and phone numbers are for the counter and accounts. Roles are set by the owner in Staff and roles.")} role={me?.role.name} person={me?.user.name} /></Page>;
   if (q.isLoading) return <Loading />;
   const c = q.data;
   if (!c) return <ErrorNote error={q.error ?? new Error(tr("Not found"))} />;
   const jobs = c.jobs ?? []; const bills = c.bills ?? []; const cars = c.vehicles ?? [];
   const company = (d?.type ?? c.type) === "company"; const first = c.name.split(/\s+/)[0];
-  const cur = d ?? { type: c.type ?? "person", name: c.name, phone: isPlaceholderPhone(c.phone) ? "" : (c.phone ?? ""), companyName: c.companyName ?? "", gstin: c.gstin ?? "", contactName: c.contactName ?? "", street: c.street ?? "", city: c.city ?? "", state: c.state ?? "", pincode: c.pincode ?? "" };
+  const cur = d ?? formOf(c);
   const digits = callablePhone(c.phone).slice(-10); const wa = digits.length === 10;
   const lastJob = (vid: string) => jobs.find((j) => j.vehicleId === vid);
   const due = (vid: string) => (rem.data?.rows as { vehicleId: string; svc: string; dueText: string }[] | undefined)?.find((r) => r.vehicleId === vid);
   const consent = c.whatsappOk !== false;
-  const setF = (p: Partial<NonNullable<typeof d>>) => setD({ ...cur, ...p });
-  const saveDetails = () => patch.mutate({ type: cur.type, name: cur.name.trim(), ...(can("customers.phone") && cur.phone !== (isPlaceholderPhone(c.phone) ? "" : (c.phone ?? "")) ? { phone: cur.phone.replace(/\D/g, "").slice(-10) } : {}), ...(cur.type === "company" ? { companyName: cur.companyName.trim() || null, gstin: cur.gstin.trim().toUpperCase() || null, contactName: cur.contactName.trim() || null } : {}), ...(can("customers.phone") ? { street: cur.street.trim() || null, city: cur.city.trim() || null, state: cur.state.trim() || null, pincode: cur.pincode.trim() || null } : {}) });
+  const setF = (p: Partial<NonNullable<typeof d>>) => { if (!was) setWas(c); setD({ ...cur, ...p }); };
+  const saveDetails = () => {
+    const from = was ?? c; const old = formOf(from);
+    const all: Patch = { type: cur.type, name: cur.name.trim(), phone: cur.phone.replace(/\D/g, "").slice(-10), companyName: cur.companyName.trim() || null, gstin: cur.gstin.trim().toUpperCase() || null, contactName: cur.contactName.trim() || null, street: cur.street.trim() || null, city: cur.city.trim() || null, state: cur.state.trim() || null, pincode: cur.pincode.trim() || null };
+    const may = (k: string) => (["companyName", "gstin", "contactName"].includes(k) ? cur.type === "company" : ["phone", "street", "city", "state", "pincode"].includes(k) ? can("customers.phone") : true);
+    const b = Object.fromEntries(Object.entries(all).filter(([k]) => may(k) && cur[k as keyof typeof cur] !== old[k as keyof typeof old])) as Patch;
+    if (Object.keys(b).length === 0) { setD(null); setWas(null); return; }
+    patch.mutate({ b, from });
+  };
   const tabRows: [string, string, string, string][] = tab === "Jobs" ? jobs.map((j) => [fmtDate(j.createdAt), cars.find((x) => x.id === j.vehicleId)?.plate ?? "", j.complaint, tr(JOB_LABEL[j.status] ?? j.status)])
     : tab === "Bills & dues" ? bills.map((b) => [fmtDate(b.issuedAt), `#${b.number}`, b.paidPaise >= b.totalPaise ? tr("Paid in full") : b.paidPaise > 0 ? tr("{a} left", { a: formatPaise(b.totalPaise - b.paidPaise) }) : tr("Not paid yet"), formatPaise(b.totalPaise)])
     : tab === "Complaints" ? (c.complaints ?? []).map((x) => [fmtDate(x.createdAt), x.jobLabel ?? "", x.text, tr(x.status === "Resolved" ? "Solved" : x.status)])
@@ -103,12 +125,12 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
           <div className="flex flex-wrap gap-5">
             <Section id="msg-h" title={tr("Messages")} className="flex-[1_1_320px]">
               <div className="flex items-start gap-2.5">
-                <input id="consent" type="checkbox" checked={consent} disabled={!edit || patch.isPending} onChange={(e) => patch.mutate({ whatsappOk: e.target.checked })} className="mt-1 size-[18px]" />
+                <input id="consent" type="checkbox" checked={consent} disabled={!edit || patch.isPending} onChange={(e) => patch.mutate({ b: { whatsappOk: e.target.checked }, from: c })} className="mt-1 size-[18px]" />
                 <label htmlFor="consent" className="flex flex-col gap-0.5 text-[15px] font-semibold">{tr("Okay to message on WhatsApp")}<span className="text-[13px] font-normal leading-snug text-muted">{consent && c.whatsappOkAt ? tr("{a} agreed on {b}. ", { a: first, b: fmtDate(c.whatsappOkAt) }) : ""}{tr("Turn off and we stop service reminders and offers. Job updates still go out.")}</span></label>
               </div>
             </Section>
-            <Section id="notes-h" title={tr("Notes")} className="flex-[1_1_320px]" aside={edit && note === null ? <button type="button" className="font-semibold text-accent" onClick={() => setNote(c.notes ?? "")}>{tr("Edit")}</button> : undefined}>
-              {note !== null ? <div className="flex flex-col gap-2"><textarea aria-label={tr("Notes")} rows={4} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className={FIELD_TEXTAREA} /><div className="flex gap-2"><Btn disabled={patch.isPending} onClick={() => patch.mutate({ notes: note.trim() || null })}>{tr("Save")}</Btn><Btn kind="secondary" onClick={() => setNote(null)}>{tr("Cancel")}</Btn></div></div>
+            <Section id="notes-h" title={tr("Notes")} className="flex-[1_1_320px]" aside={edit && note === null ? <button type="button" className="font-semibold text-accent" onClick={() => { if (!was) setWas(c); setNote(c.notes ?? ""); }}>{tr("Edit")}</button> : undefined}>
+              {note !== null ? <div className="flex flex-col gap-2"><textarea aria-label={tr("Notes")} rows={4} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} className={FIELD_TEXTAREA} /><div className="flex gap-2"><Btn disabled={patch.isPending} onClick={() => patch.mutate({ b: { notes: note.trim() || null }, from: was ?? c })}>{tr("Save")}</Btn><Btn kind="secondary" onClick={() => { setNote(null); if (!d) setWas(null); }}>{tr("Cancel")}</Btn></div></div>
                 : <p className="m-0 text-[15px] leading-relaxed text-ink-2">{c.notes || tr("No notes yet.")}</p>}
             </Section>
           </div>

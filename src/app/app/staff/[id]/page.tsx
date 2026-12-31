@@ -36,7 +36,7 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
   const roles = useQuery({ queryKey: ["roles"], queryFn: api.roles, enabled: owner });
   const [askDx, setAskDx] = useState(false);
   const [role, setRole] = useState<string | null>(null);
-  const [edit, setEdit] = useState<{ title: string; type: "monthly" | "daily"; amount: string; join: string } | null>(null);
+  const [edit, setEdit] = useState<{ phone: string; title: string; type: "monthly" | "daily"; amount: string; join: string } | null>(null);
   const [wa, setWa] = useState<InviteResult | null>(null);
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["staff"] }); };
   const patch = useMutation({ mutationFn: (b: Parameters<typeof teamApi.patchStaff>[1]) => teamApi.patchStaff(id, b), onSuccess: () => { setAskDx(false); setRole(null); setEdit(null); refresh(); } });
@@ -60,8 +60,8 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
   const presentN = [...attMap.values()].filter((v) => v === "present").length + [...attMap.values()].filter((v) => v === "half").length * 0.5;
   const working = [...attMap.values()].filter((v) => v !== "weekoff" && v !== "leave").length;
   const stat = !s.active ? { l: tr("Deactivated"), c: "bg-bad-soft text-bad-ink" } : s.hasPin || isOwnerRow ? { l: tr("Active"), c: "bg-[#d8f3e1] text-[#135c32]" } : { l: tr("Invited"), c: "bg-[#fdf0c8] text-[#7a4b05]" };
-  const startEdit = () => setEdit({ title: s.title ?? "", type: s.salaryType ?? "monthly", amount: s.salaryPaise != null ? String(s.salaryPaise / 100) : "", join: s.joinedOn ?? "" });
-  const saveEdit = () => { if (!edit) return; const p = edit.amount.trim() ? rupeesToPaise(edit.amount) : null; patch.mutate({ title: edit.title.trim() || null, ...(noPay ? {} : { salaryType: p != null ? edit.type : null, salaryPaise: p }), joinedOn: edit.join || null }); };
+  const startEdit = () => setEdit({ phone: s.phone ?? "", title: s.title ?? "", type: s.salaryType ?? "monthly", amount: s.salaryPaise != null ? String(s.salaryPaise / 100) : "", join: s.joinedOn ?? "" });
+  const saveEdit = () => { if (!edit) return; const p = edit.amount.trim() ? rupeesToPaise(edit.amount) : null; patch.mutate({ title: edit.title.trim() || null, ...(edit.phone !== (s.phone ?? "") ? { phone: edit.phone } : {}), ...(noPay ? {} : { salaryType: p != null ? edit.type : null, salaryPaise: p }), joinedOn: edit.join || null }); };
   return (
     <div className="flex flex-col gap-6">
       <Crumb href="/app/staff" label={tr("Back to staff")} />
@@ -117,6 +117,7 @@ export default function StaffDetail({ params }: { params: Promise<{ id: string }
               <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="sal-h" className={H2}>{tr("Salary and details")}</h2><span className="text-[13px] text-muted">{tr("Only Owner sees these figures")}</span></div>
               {edit ? (
                 <div className="flex flex-col gap-3.5">
+                  <Field label={tr("Phone (they sign in with this number)")}><Input inputMode="numeric" maxLength={10} value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value.replace(/\D/g, "") })} /></Field>
                   <Field label={tr("What they do")}><Input value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></Field>
                   <div className="grid gap-3.5 md:grid-cols-3">
                     {!noPay && <Field label={tr("Pay type")}><Select value={edit.type} onChange={(e) => setEdit({ ...edit, type: e.target.value as "monthly" | "daily" })}><option value="monthly">{tr("Monthly salary")}</option><option value="daily">{tr("Daily wage")}</option></Select></Field>}

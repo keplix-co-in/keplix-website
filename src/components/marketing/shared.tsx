@@ -1,14 +1,21 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { COMPANY_PHONE } from "@/lib/site";
 
 /** Dotted backgrounds from the canvas (.gos-dots / .gos-dots-night). globals.css is owned elsewhere, so inline. */
 export const dotsLight: CSSProperties = { backgroundImage: "radial-gradient(rgba(23,20,15,.09) 1px,transparent 1px)", backgroundSize: "22px 22px" };
 export const dotsNight: CSSProperties = { backgroundColor: "#16130e", backgroundImage: "radial-gradient(rgba(237,232,223,.08) 1px,transparent 1px)", backgroundSize: "22px 22px" };
 
-/** Optional WhatsApp contact. No number is invented: the buttons only render when the owner sets it. */
-export function whatsappHref(): string | null {
-  const n = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
-  return n ? `https://wa.me/${n}` : null;
+/** WhatsApp chat with KEPLIX. NEXT_PUBLIC_WHATSAPP_NUMBER can replace the company number; set to empty it hides the buttons. */
+export function whatsappHref(text?: string): string | null {
+  const n = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? COMPANY_PHONE).replace(/\D/g, "");
+  return n ? `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ""}` : null;
+}
+
+/** Phone number people may call, as it should be read. NEXT_PUBLIC_SUPPORT_PHONE can replace it; set to empty it hides the call button. */
+export function phoneNumber(): string | null {
+  const n = (process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? COMPANY_PHONE).trim();
+  return n.replace(/\D/g, "").length >= 10 ? n : null;
 }
 
 /** KEPLIX brand logo (car + wordmark), copied from keplix-website/public.

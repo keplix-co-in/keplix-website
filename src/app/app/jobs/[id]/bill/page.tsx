@@ -1,6 +1,7 @@
 "use client";
 import { useT, tk } from "@/lib/i18n";
 import { use, useState } from "react";
+import { noteStock } from "@/lib/moneyUi";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -38,7 +39,8 @@ export default function JobBillPage({ params }: { params: Promise<{ id: string }
       if (!(split.cash + split.upi + split.card + split.udhaar <= total)) throw new Error(tr("The payment boxes add up to more than the bill."));
       // checked before makeBill: once the bill exists it cannot be made again, so a bad UTR must stop here
       if (split.upi > 0 && !validUtr(utr)) throw new Error(tr("Enter the 12 digit UTR for the UPI payment."));
-      const { bill } = await api.makeBill(id);
+      const { bill, stockBelowZero } = await api.makeBill(id);
+      noteStock(bill.id, stockBelowZero);
       for (const m of ["cash", "upi", "card"] as const) if (split[m] > 0) {
         const p = await api.recordPayment(bill.id, { method: m, amountPaise: split[m], ...(m === "upi" ? { utr } : {}) });
         if (m !== "cash" && can("payments.confirm")) await api.confirmPayment(p.id);

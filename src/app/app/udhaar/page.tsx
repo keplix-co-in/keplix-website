@@ -11,9 +11,9 @@ import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
 import { FILTER_INPUT, FOOT_NOTE, NoAccess, Page, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock, btnClass } from "@/components/work";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
-import { downloadCsv, waLink } from "@/lib/moneyUi";
+import { downloadCsv, duesReminder, waLink } from "@/lib/moneyUi";
 
-const GRID = "grid-cols-[minmax(0,1.6fr)_60px_minmax(0,.9fr)_minmax(0,.9fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.6fr)]";
+const GRID = "grid-cols-[minmax(0,1.5fr)_52px_minmax(0,.9fr)_minmax(0,.9fr)_minmax(0,1.2fr)_minmax(0,.9fr)_minmax(0,1.7fr)]";
 const BUCKET_COLOR = ["#d8b97a", "#e08a4a", "#b42318", "#7a1313"];
 const agoText = (iso: string | null, tr: (en: string, vars?: Record<string, string | number>) => string) => { if (!iso) return tr("Not yet"); const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000); return d <= 0 ? tr("Today") : d === 1 ? tr("Yesterday") : tr("{a} days ago", { a: d }); };
 /** Advice only. Nothing goes out by itself, so these are plain lines, not switches that look automatic. */
@@ -38,7 +38,7 @@ function UdhaarDesk() {
   const d = q.data;
   const rows = d?.customers ?? [];
   const canManage = can("udhaar.manage");
-  const msg = (c: UdhaarCustomer) => `Namaste ${c.customer.name}, a gentle reminder from ${me?.garage.name ?? "the garage"}: ${formatPaise(c.balancePaise)} is pending. Thank you.`;
+  const msg = (c: Pick<UdhaarCustomer, "customer" | "balancePaise" | "link">) => duesReminder(c.customer.name, me?.garage.name, c.balancePaise, c.link);
   const ico = (p: string) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={p} /></svg>;
   return (
     <Page>
@@ -49,8 +49,8 @@ function UdhaarDesk() {
       {q.isLoading && <Loading />}<ErrorNote error={q.error ?? remind.error ?? save.error ?? bulkRemind.error} />
       {bulk && (
         <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]" aria-label={tr("Reminders to send")}>
-          <h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">{bulk.length === 0 ? tr("No one is over 30 days. Nice.") : tr("{a} reminder{b} logged. Open each to send on WhatsApp.", { a: bulk.length, b: bulk.length === 1 ? "" : "s" })}</h2>
-          {bulk.map((c) => <a key={c.customer.id} target="_blank" rel="noreferrer" className="text-sm font-semibold" href={waLink(c.customer.phone, `Namaste ${c.customer.name}, a gentle reminder from ${me?.garage.name ?? "the garage"}: ${formatPaise(c.balancePaise)} is pending. Thank you.`)}>{c.customer.name} · {formatPaise(c.balancePaise)}</a>)}
+          <h2 className="m-0 font-sans text-[17px] font-[650] tracking-normal">{bulk.length === 0 ? tr("No one is over 30 days. Nice.") : tr("{a} reminder{b} to send. Open each to send on WhatsApp.", { a: bulk.length, b: bulk.length === 1 ? "" : "s" })}</h2>
+          {bulk.map((c) => <a key={c.customer.id} onClick={() => remind.mutate(c.customer.id)} target="_blank" rel="noreferrer" className="text-sm font-semibold" href={waLink(c.customer.phone, msg(c))}>{c.customer.name} · {formatPaise(c.balancePaise)}</a>)}
         </section>
       )}
       {d && (
@@ -67,7 +67,7 @@ function UdhaarDesk() {
               {d.buckets.map((b, i) => <div key={b.key} className="flex flex-col gap-0.5"><span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-2"><span className="size-2.5 rounded-sm" style={{ background: BUCKET_COLOR[i] }} />{tr(b.label)}</span><span className="text-lg font-bold tabular-nums">{formatPaise(b.totalPaise)}</span><span className="text-[13px] text-muted">{b.names.length ? `${b.names.slice(0, 3).join(", ")}${b.names.length > 3 ? ` ${tr("and {n} more", { n: b.names.length - 3 })}` : ""}` : i === 3 ? tr("None. Keep it that way.") : tr("No one")}</span></div>)}
             </div>
           </section>
-          <TableShell label={tr("Dues by customer")} minW={980}>
+          <TableShell label={tr("Dues by customer")} minW={860}>
             <div role="row" className={`${TABLE_HEAD} ${GRID}`}><span role="columnheader">{tr("Customer")}</span><span role="columnheader">{tr("Bills")}</span><span role="columnheader">{tr("Owing since")}</span><span role="columnheader" className="text-right">{tr("Amount")}</span><span role="columnheader">{tr("Credit limit")}</span><span role="columnheader">{tr("Last reminder")}</span><span role="columnheader"><span className="sr-only">{tr("Actions")}</span></span></div>
             {rows.map((c) => {
               const done = sent[c.customer.id];

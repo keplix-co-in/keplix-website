@@ -66,6 +66,10 @@ describe("paying for a plan", () => {
     ["UPI not set up", info({ pay: { ready: false, gstRate: 18 } })],
     ["an older server", info({ pay: undefined, payments: undefined, checking: undefined, planEndsAt: undefined })],
   ])("has no pay button with %s", async (_n, p) => { await show(p); expect(names()).toEqual([]); });
+  it("tells the owner where to write when paying is not set up", async () => {
+    await show(info({ pay: { ready: false, gstRate: 18 } }));
+    expect(screen.getByRole("link", { name: "support@keplix.co.in" })).toHaveAttribute("href", "mailto:support@keplix.co.in");
+  });
   it("says what is open while a first payment is checked after the trial", async () => {
     await show(info({ onTrial: false, trialDaysLeft: 0, planName: "No plan", checking: { plan: "starter", until: "2026-12-25T05:00:00Z" }, payments: [pay({ status: "pending_check" })] }));
     expect(screen.getByRole("status")).toHaveTextContent("You can use Workshop Starter until"); expect(screen.getByText("Open while we check your payment.")).toBeInTheDocument();

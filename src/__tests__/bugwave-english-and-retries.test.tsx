@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderAs } from "@/test/renderAs";
 import { request } from "@/lib/api";
+import { duesReminder } from "@/lib/moneyUi";
 import { idemKey, IDEM_TTL_MS } from "@/lib/idem";
 import { setLang, translate, useT, usePrintInEnglish } from "@/lib/i18n";
 import { BodyMarks } from "@/components/jobflow/CheckIn";
@@ -139,7 +140,12 @@ describe("customer paper and messages are English on a Hindi screen", () => {
     expect(body).toMatch(/your statement from/);
     expect(body).not.toMatch(HINDI);
   });
-  it.each(["udhaar/page", "udhaar/[id]/page", "reports/udhaar/page", "complaints/page", "jobs/new/page", "appointments/new/page", "appointments/[id]/page"])("%s: no translated text inside a message", (f) => {
+  it("the dues reminder is written in one place, in English, and every dues screen uses it", () => {
+    act(() => setLang("hi"));
+    expect(duesReminder("Ravi", "Test Garage", 50000, "https://k/u/t")).not.toMatch(HINDI);
+    for (const f of ["app/app/udhaar/page", "app/app/udhaar/[id]/page", "app/app/reports/udhaar/page", "components/phone/PhUdhaar"]) expect(readFileSync(`src/${f}.tsx`, "utf8")).toMatch(/duesReminder\(/);
+  });
+  it.each(["udhaar/[id]/page", "complaints/page", "jobs/new/page", "appointments/new/page", "appointments/[id]/page"])("%s: no translated text inside a message", (f) => {
     const lines = readFileSync(`src/app/app/${f}.tsx`, "utf8").split("\n").filter((l) => /`Namaste /.test(l));
     expect(lines.length).toBeGreaterThan(0);
     // the message itself is the template literal; screen text around it may still be translated

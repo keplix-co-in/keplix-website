@@ -57,7 +57,7 @@ export default function PlanBilling() {
         <ErrorNote error={start.error} />
         {ready && p.plan === "business" && <span className={FOOT}>{tr("You can move to a smaller plan when your current plan ends")}.</span>}
         {ready && p.plan === "starter" && <span className={FOOT}>{tr("If you move up, the days you have left are counted towards the new plan.")}</span>}
-        {p.pay && !p.pay.ready && <span className="text-sm text-ink-2">{tr("Paying for a plan is not set up yet")}.</span>}</section>
+        {p.pay && !p.pay.ready && <p role="note" className="m-0 rounded-xl bg-[#fdf0c8] px-4 py-3 text-[15px] text-[#7a4b05]">{tr("To take a plan, write to us and we will start it for you.")} <a href="mailto:support@keplix.co.in" className="font-semibold underline">support@keplix.co.in</a></p>}</section>
       <div ref={box} className="scroll-mt-20 empty:hidden">{order && <PlanPayBox key={order.id} order={order} onDone={paid} onClose={() => setOrder(null)} />}</div>
       <PlanPayments rows={payments} />
     </div>

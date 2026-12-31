@@ -43,7 +43,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [error, router, qc]);
 
   // a new owner who reloaded or left mid-setup goes back to it (GST details cannot be skipped this way)
-  const setupLeft = !!me?.garage.setupPending && me.role.key === "owner";
+  // once the trial has ended the setup can no longer be saved, so do not hold the owner there: records and plans must open
+  const setupLeft = !!me?.garage.setupPending && me.role.key === "owner" && !me.planEnded;
   useEffect(() => { if (setupLeft) router.replace("/setup"); }, [setupLeft, router]);
 
   const tr = useT();

@@ -341,7 +341,6 @@ export const HI_BILLS: Record<string, string> = {
   "Problem described": "दिक़्क़त लिखी",
   "Marks, photos and belongings": "निशान, फ़ोटो और सामान",
   "Estimate is added on the next step": "Estimate अगले स्टेप में जुड़ेगा",
-  "Send updates on WhatsApp": "WhatsApp पर अपडेट भेजें",
   "This opens WhatsApp with a ready message to the customer. You only tap Send.": "इससे WhatsApp में ग्राहक के लिए तैयार मैसेज खुलेगा। आपको बस भेजना दबाना है।",
   "Customer signature": "ग्राहक के हस्ताक्षर",
   "Creating…": "बन रहा है…",

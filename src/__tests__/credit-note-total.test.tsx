@@ -15,6 +15,11 @@ it("the new bill total takes the credit off once, even after the bill reloads, a
   await act(async () => { r = renderAs(<CreditNotePage />, ["bills.create", "bills.cancel", "bills.view", "money.view"], { data }); });
   const input = await screen.findByLabelText("Credit for Service") as HTMLInputElement;
   fireEvent.change(input, { target: { value: "100" } });
+  // nothing was paid on this bill, so it starts on reducing the dues; a UPI refund needs its payment number first
+  expect((screen.getByLabelText("Adjust in dues (reduce what they owe)") as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByLabelText("Refund by UPI to the customer"));
+  expect((screen.getByRole("button", { name: "Create credit note" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText("UTR of the refund"), { target: { value: "412345678901" } });
   data[1] = [/\/bills\/b1$/, { bill: { ...bill, totalPaise: 106200, balancePaise: 106200 } }];
   fireEvent.click(screen.getByRole("button", { name: "Create credit note" }));
   await screen.findByText(/bill now ₹1,062/);

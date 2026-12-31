@@ -9,6 +9,7 @@ import { apiC, apiE } from "@/lib/groupE";
 import { lookupKind, lookupQuery, lookupReady } from "@/lib/jobflow";
 import { steps } from "@/lib/steps";
 import { useCan, useMe } from "@/hooks/useMe";
+import { useLeaveWarning } from "@/hooks/useLeaveWarning";
 import { ErrorNote } from "@/components/ui";
 import { ALink, Btn, FIELD_GRID, FIELD_INPUT, FormSection, LField, NoAccess, Page, Plate, TitleBlock } from "@/components/work";
 import { Back } from "@/components/work/crm";
@@ -79,6 +80,7 @@ function Inner() {
     },
     onSuccess: (c) => r.push(next === "job" ? `/app/jobs/new?customerId=${c.id}${c.vehicleId ? `&vehicleId=${c.vehicleId}` : ""}` : `/app/customers/${c.id}`),
   });
+  useLeaveWarning(!save.isPending && !save.isSuccess && !!(f.name || f.phone || f.companyName || f.street || car.plate || car.make || car.model || car.vin));
   if (!can("customers.edit")) return <Page><NoAccess need={tr("Add customers")} role={me?.role.name} person={me?.user.name} /></Page>;
   const bad = carBad || (carOnly ? !owner || !plate : !validMobile(digits) || f.name.trim().length < 2 || !!same || (f.type === "company" && f.companyName.trim().length < 2) || (f.pincode !== "" && f.pincode.length !== 6) || (f.gstin.trim() !== "" && !/^\d{2}[A-Za-z]{5}\d{4}[A-Za-z][A-Za-z\d]Z[A-Za-z\d]$/.test(f.gstin.trim())));
   return (
