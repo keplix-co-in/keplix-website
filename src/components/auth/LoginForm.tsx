@@ -2,6 +2,7 @@
 import { MAX_FAILS, addFail, freshFails, type Fails } from "./rules";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSkipLogin } from "@/hooks/useSkipLogin";
 import { setStaffToken, supabase } from "@/lib/session";
 import { LoginBoard } from "./boards/Login";
 import { ErrWrongPasswordBoard } from "./boards/ErrWrongPassword";
@@ -17,6 +18,7 @@ const read = (): Fails => { try { return JSON.parse(localStorage.getItem(KEY) ??
  */
 export function LoginForm() {
   const router = useRouter();
+  useSkipLogin();
   const { f, set, on } = useForm();
   const [fails, setFails] = useState<Fails>({ n: 0, until: 0 });
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");

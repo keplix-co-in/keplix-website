@@ -2,7 +2,7 @@
 import { useT } from "@/lib/i18n";
 import { use, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { publicBook } from "@/lib/groupE";
+import { publicBook, stillOpen } from "@/lib/groupE";
 import { ErrorNote } from "@/components/ui";
 import { todayIST } from "@/lib/dates";
 import { formatPlate } from "@/lib/plate";
@@ -24,6 +24,7 @@ export default function BookPage({ params }: { params: Promise<{ slug: string }>
   const [f, setF] = useState({ name: "", phone: "", plate: "", note: "" });
   const slots = useQuery({ queryKey: ["book-slots", slug, day], queryFn: () => publicBook.slots(slug, day), enabled: !!info.data?.enabled && !!svc });
   const book = useMutation({ mutationFn: () => publicBook.book(slug, { service: svc, name: f.name.trim(), phone: f.phone.replace(/\s/g, ""), plate: f.plate.trim() || undefined, note: f.note.trim() || undefined, startsAt: slot }) });
+  const times = (slots.data?.slots ?? []).filter((s) => stillOpen(s.startsAt)); // a time that has gone by is not offered
   if (info.isLoading) return <LinkState loading />;
   if (!info.data) return <LinkState error={info.error} />;
   const g = info.data;
@@ -43,8 +44,8 @@ export default function BookPage({ params }: { params: Promise<{ slug: string }>
           {svc && (
             <section className="flex flex-col gap-2.5"><h2 className="m-0 text-[15px] font-[650]">{tr("2. Day and time")}</h2>
               <div className="flex flex-wrap gap-2">{days.map((d) => <button key={d} type="button" aria-pressed={day === d} onClick={() => { setDay(d); setSlot(""); }} className={`flex min-h-14 min-w-16 flex-col items-center justify-center ${chip(day === d)}`}><span className="text-xs font-medium">{dayOf(d, { weekday: "short" })}</span><span className="text-lg font-bold">{dayOf(d, { day: "numeric" })}</span></button>)}</div>
-              {slots.data && slots.data.slots.length === 0 && <p className="m-0 text-sm text-ink-2">{slots.data.open ? tr("No free time on this day. Try another day.") : `${tr(slots.data.reason ?? "Closed")}. ${tr("Try another day.")}`}</p>}
-              <div className="flex flex-wrap gap-2">{slots.data?.slots.map((s) => <button key={s.time} type="button" aria-pressed={slot === s.startsAt} onClick={() => setSlot(s.startsAt)} className={`min-h-11 ${chip(slot === s.startsAt)}`}>{s.time}</button>)}</div>
+              {slots.data && times.length === 0 && <p className="m-0 text-sm text-ink-2">{slots.data.open ? tr("No free time on this day. Try another day.") : `${tr(slots.data.reason ?? "Closed")}. ${tr("Try another day.")}`}</p>}
+              <div className="flex flex-wrap gap-2">{times.map((s) => <button key={s.time} type="button" aria-pressed={slot === s.startsAt} onClick={() => setSlot(s.startsAt)} className={`min-h-11 ${chip(slot === s.startsAt)}`}>{s.time}</button>)}</div>
               <p className="m-0 text-[13px] text-muted">{tr("Only free times are shown.")}</p></section>
           )}
           {slot && (

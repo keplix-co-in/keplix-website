@@ -39,6 +39,11 @@ export default function Suppliers() {
     mutationFn: () => api.refundSupplier(sel!.id, { amountPaise: backAmt, mode: method }),
     onSuccess: async () => { setBackOpen(false); setPaidMsg(tr("Saved. {a} received from {b}.", { a: formatPaise(backAmt), b: sel!.name })); for (const k of ["supplier", "suppliers", "purchases", "cash", "daybook", "ca-month"]) await qc.invalidateQueries({ queryKey: [k] }); },
   });
+  const canUndo = can("roles.manage") && !locked;
+  const undo = useMutation({
+    mutationFn: (e: { id: string; billNo?: string | null }) => api.cancelPurchase(e.id),
+    onSuccess: async (_r, e) => { setPaidMsg(tr("Purchase bill {a} is cancelled.", { a: e.billNo ?? "" })); for (const k of ["supplier", "suppliers", "purchases", "cash", "parts", "daybook", "ca-month"]) await qc.invalidateQueries({ queryKey: [k] }); },
+  });
   if (!allowed) return <Page><NoAccess need={tr("View suppliers")} person={me?.user.name} role={me?.role.name} /></Page>;
   const s = summary.data; const showMoney = s?.payablePaise !== undefined;
   const total = suppliers.reduce((t, x) => t + (x.payablePaise ?? 0), 0);
@@ -98,6 +103,7 @@ export default function Suppliers() {
                 <ErrorNote error={back.error} />
               </div>)}
             {paidMsg && <span role="status" className="text-sm font-semibold text-[#135c32]">{paidMsg}</span>}
+            <ErrorNote error={undo.error} />
             {detail.isLoading && <Loading />}
             <div className="overflow-x-auto"><div role="table" aria-label={tr("Bills and payments")} className="flex min-w-[520px] flex-col">
               {(() => { const cols = money ? "70px minmax(0,2fr) 100px 100px 110px" : "70px minmax(0,2fr)"; const head = "px-1 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2"; return (<>
@@ -106,7 +112,8 @@ export default function Suppliers() {
                 {rows.map((e) => (
                   <div role="row" key={`${e.type}-${e.id}`} className="grid items-center gap-2.5 border-t border-[#f0ece4] px-1 py-2.5 text-[15px]" style={{ gridTemplateColumns: cols }}>
                     <span role="cell" className="text-sm text-ink-2">{dShort(e.at)}</span>
-                    <span role="cell" className="flex flex-col"><span className="font-semibold">{e.type === "bill" ? tr("Purchase bill") : e.type === "debit_note" ? tr("Goods returned") : e.type === "refund" ? tr("Money back by {a}", { a: (e.mode ?? "").toUpperCase() }) : tr("Payment by {a}", { a: (e.mode ?? "").toUpperCase() })}</span><span className="font-mono text-[13px] text-muted">{e.type === "bill" ? e.billNo : e.type === "debit_note" ? e.note ?? "" : e.ref ?? ""}</span></span>
+                    <span role="cell" className="flex flex-col"><span className="font-semibold">{e.type === "bill" ? tr("Purchase bill") : e.type === "debit_note" ? tr("Goods returned") : e.type === "refund" ? tr("Money back by {a}", { a: (e.mode ?? "").toUpperCase() }) : tr("Payment by {a}", { a: (e.mode ?? "").toUpperCase() })}</span><span className="font-mono text-[13px] text-muted">{e.type === "bill" ? e.billNo : e.type === "debit_note" ? e.note ?? "" : e.ref ?? ""}</span>
+                      {e.type === "bill" && canUndo && <button type="button" disabled={undo.isPending} className="inline-flex min-h-11 items-center self-start text-[13px] font-semibold text-bad underline" onClick={() => { if (window.confirm(tr("Cancel purchase bill {a}? Its parts go out of stock. Money already paid stays with the supplier for your next bill.", { a: e.billNo ?? "" }))) { setPaidMsg(""); undo.mutate(e); } }}>{tr("Cancel this bill")}</button>}</span>
                     {money && <><span role="cell" className="text-right tabular-nums">{e.debitPaise ? formatPaise(e.debitPaise) : ""}</span><span role="cell" className="text-right tabular-nums text-[#15803d]">{e.creditPaise ? formatPaise(e.creditPaise) : ""}</span><span role="cell" className="text-right font-[650] tabular-nums">{formatPaise(e.balancePaise)}</span></>}
                   </div>))}</>); })()}
             </div></div>

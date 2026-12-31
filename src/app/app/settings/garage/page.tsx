@@ -160,7 +160,7 @@ export default function GarageSettings() {
             {gst !== "regular" && <p className={NOTE}>{tr(GST_NOTE[gst])}</p>}
             <p className="text-[13px] text-muted">{tr("Change the GST type only at the start of a financial year. Past bills never change.")}</p>
             <div className="grid gap-3.5 md:grid-cols-2">
-              <Field label={tr("Bill prefix")} hint={tr("Numbers go up by one and never repeat. A new prefix starts a new series.")}><Input value={f.invoicePrefix ?? ""} disabled={!edit} onChange={(e) => set("invoicePrefix", e.target.value)} maxLength={12} placeholder="INV/26-27/" /></Field>
+              <Field label={tr("Bill prefix")} hint={!(f.invoicePrefix ?? "").trim() ? tr("Type a prefix, for example INV-.") : tr("Numbers go up by one and never repeat. A new prefix starts a new series.")}><Input value={f.invoicePrefix ?? ""} disabled={!edit} onChange={(e) => set("invoicePrefix", e.target.value)} maxLength={12} placeholder="INV/26-27/" /></Field>
               <Field label={tr("Next bill number")} hint={g.lastBill ? tr("The last bill was {a}.", { a: `${f.invoicePrefix ?? ""}${pad(g.lastBill.number)}${g.lastBill.customerName ? ` (${g.lastBill.customerName})` : ""}` }) : tr("No bill made yet.")}><Input inputMode="numeric" value={f.nextBill ?? String(g.nextBillNumber)} disabled={!edit} onChange={(e) => set("nextBill", e.target.value.replace(/\D/g, ""))} /></Field>
             </div>
             {gst !== "unregistered" && (

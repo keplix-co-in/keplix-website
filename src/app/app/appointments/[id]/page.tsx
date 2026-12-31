@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { apiE } from "@/lib/groupE";
+import { apiE, stillOpen } from "@/lib/groupE";
 import { startJob } from "@/lib/jobflow";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading, Phone } from "@/components/ui";
@@ -90,7 +90,7 @@ export default function ApptDetail({ params }: { params: Promise<{ id: string }>
               <div className="grid gap-3.5 md:grid-cols-2">
                 <div className="flex flex-col gap-1.5"><label htmlFor="ad-day" className="text-[13px] font-semibold text-ink-2">{tr("New day")}</label><input id="ad-day" type="date" min={todayIST()} value={rDay} onChange={(e) => { setRDay(e.target.value); setRSlot(""); }} className={FIELD_INPUT} /></div>
                 <div className="flex flex-col gap-1.5"><label htmlFor="ad-slot" className="text-[13px] font-semibold text-ink-2">{tr("New slot")}</label>
-                  <select id="ad-slot" value={rSlot} onChange={(e) => setRSlot(e.target.value)} className={FIELD_INPUT}><option value="">{slots.data && !slots.data.open ? slots.data.reason ?? tr("Closed") : tr("Choose…")}</option>{slots.data?.slots.map((s) => <option key={s.time} value={s.time}>{s.time} · {s.free} {s.free === 1 ? "place" : "places"} {tr("free")}</option>)}</select>
+                  <select id="ad-slot" value={rSlot} onChange={(e) => setRSlot(e.target.value)} className={FIELD_INPUT}><option value="">{slots.data && !slots.data.open ? slots.data.reason ?? tr("Closed") : tr("Choose…")}</option>{slots.data?.slots.filter((s) => stillOpen(s.startsAt, 30)).map((s) => <option key={s.time} value={s.time}>{s.time} · {s.free} {s.free === 1 ? "place" : "places"} {tr("free")}</option>)}</select>
                   <span className="text-[13px] text-muted">{tr("After moving it, tap Send on WhatsApp to tell the customer.")}</span></div>
               </div>
               <div className="flex gap-2.5"><Btn disabled={!rSlot || patch.isPending} onClick={() => patch.mutate({ startsAt: istLocalToIso(`${rDay}T${rSlot}`), status: "booked" })}>{IC("M5 12l5 5 9-10")}{tr("Move appointment")}</Btn><Btn kind="secondary" onClick={() => setPanel("")}>{tr("Keep as it is")}</Btn></div>

@@ -2,6 +2,7 @@
 import { useLocked } from "@/hooks/useLocked";
 import { useT, tk } from "@/lib/i18n";
 import { useEffect, useState } from "react";
+import { noteStock } from "@/lib/moneyUi";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -42,6 +43,7 @@ export default function BillNew() {
     mutationFn: async () => {
       const r = await api.createCounterBill({ customerName: name || undefined, phone: phone || undefined, businessName: b2b ? biz || undefined : undefined, gstin: b2b ? gstin.toUpperCase() : undefined, interstate, discountPaise: discP, payMode: pay, note: note || undefined,
         lines: used.map((l) => ({ name: l.name, hsn: l.hsn || undefined, qty: Number(l.qty), unitPaise: rupeesToPaise(l.rate) ?? 0, gstRate: Number(l.gst) || 0, partId: l.partId })) });
+      noteStock(r.bill.id, r.stockBelowZero);
       return r.bill;
     },
     onSuccess: (b) => { localStorage.removeItem(DRAFT); router.push(pay === "upi" ? `/app/bills/${b.id}?pay=1` : `/app/bills/${b.id}`); },

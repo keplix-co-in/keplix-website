@@ -9,6 +9,7 @@ import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote, Loading } from "@/components/ui";
 import { ALink, ASIDE_CARD, FIELD_INPUT, FIELD_LABEL, FORM_ASIDE, FORM_COLS, FORM_MAIN, FormSection, HINT, NoAccess, Page, TABLE_HEAD, TABLE_ROW, TableShell, TitleBlock, btnClass } from "@/components/work";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
+import { validUtr } from "@/components/jobflow/UtrField";
 import { billNo, fmtDay, waLink } from "@/lib/moneyUi";
 
 const REASONS = [["wrong_amount", tk("Wrong amount charged")], ["returned", tk("Customer returned the part or work")], ["duplicate", tk("Duplicate bill")]] as const;
@@ -23,7 +24,9 @@ function CreditNote() {
   const bills = useQuery({ queryKey: ["bills", "all"], queryFn: () => api.bills(), enabled: allowed });
   const [picked, setPicked] = useState(start); const billId = picked || start || bills.data?.[0]?.id || "";
   const bq = useQuery({ queryKey: ["bill", billId], queryFn: () => api.bill(billId), enabled: allowed && !!billId });
-  const [reason, setReason] = useState<(typeof REASONS)[number][0]>("wrong_amount"); const [mode, setMode] = useState<"upi" | "cash" | "udhaar">("upi"); const [utr, setUtr] = useState(""); const [credit, setCredit] = useState<Record<string, string>>({}); const [made, setMade] = useState<CreditNoteDoc | null>(null); const [billNow, setBillNow] = useState(0);
+  const [reason, setReason] = useState<(typeof REASONS)[number][0]>("wrong_amount"); const [modePick, setMode] = useState<"upi" | "cash" | "udhaar" | null>(null); const [utr, setUtr] = useState(""); const [credit, setCredit] = useState<Record<string, string>>({}); const [made, setMade] = useState<CreditNoteDoc | null>(null); const [billNow, setBillNow] = useState(0);
+  // nothing paid yet: there is no money to send back, so start on reducing what they owe
+  const mode = modePick ?? (bq.data && bq.data.paidPaise <= 0 ? "udhaar" : "upi");
   const make = useMutation({
     mutationFn: () => api.createCreditNote({ billId, reason, mode, utr: utr || undefined, lines: sel.filter((x) => x.c > 0).map((x) => ({ lineId: x.l.id, creditPaise: x.c })) }),
     // the bill reloads right after this with the credit already taken off, so keep its new total from now;
@@ -36,6 +39,7 @@ function CreditNote() {
   const creditBad = lines.some((l) => (credit[l.id] ?? "").trim() !== "" && rupeesToPaise(credit[l.id] ?? "") === null);
   const taxable = sel.reduce((s, x) => s + x.c, 0); const tax = sel.reduce((s, x) => s + x.tax, 0); const total = taxable + tax;
   const cg = Math.floor(tax / 2); const over = sel.some((x) => x.c > x.l.totalPaise);
+  const utrBad = mode === "upi" && !validUtr(utr);
   return (
     <Page>
       <TitleBlock title={tr("Credit note")} subtitle={tr("Cancel or reduce a bill. The GST on the credited part is taken back, and the money goes back the way you choose.")}><ALink href={b ? `/app/bills/${b.id}` : "/app/bills"}>{tr("Back to bill")}</ALink></TitleBlock>
@@ -63,11 +67,11 @@ function CreditNote() {
           </FormSection>
           <FormSection title={tr("3. Where does the money go?")}>
             <div className="flex flex-col gap-1.5"><span className={FIELD_LABEL}>{tr("Refund mode")}</span>{MODES.map(([v, l]) => <label key={v} className="flex items-center gap-2 text-[15px]"><input type="radio" name="cn-mode" checked={mode === v} onChange={() => setMode(v)} className="size-4" />{tr(l)}</label>)}</div>
-            {mode === "upi" && <div className="flex max-w-sm flex-col gap-1.5"><label htmlFor="cn-utr" className={FIELD_LABEL}>{tr("UTR of the refund (after you send it)")}</label><input id="cn-utr" inputMode="numeric" maxLength={12} value={utr} onChange={(e) => setUtr(e.target.value.replace(/\D/g, ""))} className={`${FIELD_INPUT} font-mono`} /><span className={HINT}>{tr("Optional now. Add it later from Payments.")}</span></div>}
+            {mode === "upi" && <div className="flex max-w-sm flex-col gap-1.5"><label htmlFor="cn-utr" className={FIELD_LABEL}>{tr("UTR of the refund")}</label><input id="cn-utr" inputMode="numeric" maxLength={12} value={utr} onChange={(e) => setUtr(e.target.value.replace(/\D/g, ""))} className={`${FIELD_INPUT} font-mono`} /><span className={HINT}>{tr("Send the money first, then type the 12 digit UTR from your UPI app.")}</span></div>}
           </FormSection>
           <div className="flex flex-wrap items-center gap-3">
             {creditBad && <span role="alert" className="text-[13px] font-semibold text-bad">{tr("Type amounts as numbers, like 500 or 499.50.")}</span>}
-            <button type="button" className={btnClass("primary")} disabled={make.isPending || total <= 0 || over || creditBad} onClick={() => make.mutate()}>{owner ? tr("Create credit note") : tr("Ask owner to approve")}</button>
+            <button type="button" className={btnClass("primary")} disabled={make.isPending || total <= 0 || over || creditBad || utrBad} onClick={() => make.mutate()}>{owner ? tr("Create credit note") : tr("Ask owner to approve")}</button>
             {!owner && <span className="text-sm text-ink-2">{tr("Managers cannot cancel a bill alone. Send this to the owner to approve.")}</span>}
           </div>
         </div>

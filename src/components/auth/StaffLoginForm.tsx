@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSkipLogin } from "@/hooks/useSkipLogin";
 import { api, ApiError } from "@/lib/api";
 import { setStaffToken } from "@/lib/session";
 import { OfflineGuard } from "./kit";
@@ -18,6 +19,7 @@ const OFF = "Your login is switched off. Ask the garage owner to switch it on.";
  */
 export function StaffLoginForm({ off = false }: { off?: boolean }) {
   const router = useRouter();
+  useSkipLogin(!off);
   const [phone, setPhone] = useState(""); const [pin, setPin] = useState("");
   const [msg, setMsg] = useState(off ? OFF : ""); const [busy, setBusy] = useState(false); const [inside, setInside] = useState(false);
 

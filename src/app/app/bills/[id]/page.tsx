@@ -1,7 +1,7 @@
 "use client";
 import { fuelText } from "@/lib/fuel";
 import { english, useT, usePrintInEnglish } from "@/lib/i18n";
-import { use, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { RecordPaymentPanel } from "@/components/finance/RecordPaymentPanel";
@@ -19,7 +19,7 @@ import { amountInWords, billNo, docTitle, shownPhone, waLink } from "@/lib/money
 const STATES: Record<string, string> = { "01": "Jammu and Kashmir", "02": "Himachal Pradesh", "03": "Punjab", "04": "Chandigarh", "05": "Uttarakhand", "06": "Haryana", "07": "Delhi", "08": "Rajasthan", "09": "Uttar Pradesh", "10": "Bihar", "19": "West Bengal", "23": "Madhya Pradesh", "24": "Gujarat", "27": "Maharashtra", "29": "Karnataka", "32": "Kerala", "33": "Tamil Nadu", "36": "Telangana" };
 const COLS = "grid-cols-[minmax(0,2.4fr)_70px_44px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,.9fr)]";
 const head = "px-3 py-2 text-xs font-[650] uppercase tracking-[.06em] text-ink-2";
-const cell = "px-3 py-2.5 text-[15px]";
+const cell = "min-w-0 px-3 py-2.5 text-[15px]";
 const money2 = (p: number | null | undefined) => formatPaise(p, { decimals: true });
 
 function UpiQr({ uri }: { uri: string }) {
@@ -38,6 +38,8 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
   const waitingPaise = (q.data?.payments ?? []).filter((p) => p.status === "pending").reduce((s, p) => s + p.amountPaise, 0);
   const askPaise = (q.data?.balancePaise ?? 0) - waitingPaise;
   const upi = useQuery({ queryKey: ["bill-upi", id, askPaise], queryFn: () => api.billUpi(id), enabled: allowed && !!me?.garage.upiId && q.data?.status === "issued" && askPaise > 0, retry: false });
+  const [stockWarn] = useState(() => (typeof window === "undefined" ? null : sessionStorage.getItem(`bill-stock-${id}`)));
+  useEffect(() => { sessionStorage.removeItem(`bill-stock-${id}`); }, [id]);
   const [reason, setReason] = useState("");
   const [panel, setPanel] = useState(useSearchParams().get("pay") === "1"); // ?pay=1 opens Record payment (from the bills list, udhaar and Today)
   const [reverseId, setReverseId] = useState<string | null>(null); const [why, setWhy] = useState("");
@@ -50,7 +52,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
   const g = me?.garage;
   const title = docTitle(b.gstType ?? g?.gstType ?? "regular");
   const bal = b.balancePaise; const open = b.status === "issued"; const paid = open && bal <= 0;
-  const st: [string, Tone] = !open ? [tr("Cancelled"), "received"] : paid ? [tr("Paid"), "done"] : b.paidPaise > 0 ? [tr("Part paid"), "estimate"] : [tr("Unpaid"), "estimate"];
+  const st: [string, Tone] = !open ? [tr("Cancelled"), "received"] : paid && b.credited ? [tr("Credited"), "received"] : paid ? [tr("Paid"), "done"] : b.paidPaise > 0 ? [tr("Part paid"), "estimate"] : [tr("Unpaid"), "estimate"];
   const no = billNo(b.number, b.issuedAt, b.invoiceNo);
   const v = b.job?.vehicle as { plate?: string; make?: string | null; model?: string | null; fuel?: string | null; odometerKm?: number | null } | undefined;
   const car = [v?.make, v?.model].filter(Boolean).join(" ");
@@ -65,6 +67,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
       <TitleBlock title={`${title} ${no}`} subtitle={`${b.customer?.name ?? tr("Customer")}${car ? ` · ${car}` : ""} · ${tr("made {a}. This is what the customer gets.", { a: fmtDate(b.issuedAt) })}`}>
         <ALink href="/app/bills">{icon("M15 6l-6 6 6 6")}{tr("All bills")}</ALink>
       </TitleBlock>
+      {stockWarn && <p role="status" className="m-0 rounded-xl border border-[#e6c065] bg-[#fdf0c8] px-4 py-3 text-sm text-[#7a4b05]">{tr("The bill is saved, but these parts were not in stock: {a}. Check the stock count.", { a: stockWarn })}</p>}
       <div className="flex flex-wrap items-start gap-6">
         <div className="min-w-0 flex-[999_1_560px]">
           <article aria-label={`${title} ${no}`} className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6">
@@ -90,7 +93,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
               <div className="min-w-[560px]">
                 <div role="row" className={`grid bg-[#f2efe8] ${COLS}`}><span role="columnheader" className={head}>{tr("Description")}</span><span role="columnheader" className={head}>{tr("HSN / SAC")}</span><span role="columnheader" className={head}>{tr("Qty")}</span><span role="columnheader" className={`${head} text-right`}>{tr("Rate")}</span><span role="columnheader" className={`${head} text-right`}>{tr("Taxable")}</span><span role="columnheader" className={`${head} text-right`}>{tr("GST")}{taxLabel ? ` ${taxLabel}%` : ""}</span></div>
                 {b.lines?.map((l, i) => (
-                  <div role="row" key={i} className={`grid border-t border-[#f0ece4] ${COLS}`}><span role="cell" className={cell}>{l.name}</span><span role="cell" className={`${cell} font-mono text-sm`}>{(l as { hsn?: string | null }).hsn ?? "—"}</span><span role="cell" className={`${cell} tabular-nums`}>{l.qty}</span><span role="cell" className={`${cell} text-right tabular-nums`}>{money2(l.unitPaise)}</span><span role="cell" className={`${cell} text-right tabular-nums`}>{money2(l.totalPaise)}</span><span role="cell" className={`${cell} text-right tabular-nums`}>{money2(l.taxPaise)}</span></div>
+                  <div role="row" key={i} className={`grid border-t border-[#f0ece4] ${COLS}`}><span role="cell" className={`${cell} [overflow-wrap:anywhere]`}>{l.name}</span><span role="cell" className={`${cell} font-mono text-sm`}>{(l as { hsn?: string | null }).hsn ?? "—"}</span><span role="cell" className={`${cell} tabular-nums`}>{l.qty}</span><span role="cell" className={`${cell} whitespace-nowrap text-right tabular-nums`}>{money2(l.unitPaise)}</span><span role="cell" className={`${cell} whitespace-nowrap text-right tabular-nums`}>{money2(l.totalPaise)}</span><span role="cell" className={`${cell} whitespace-nowrap text-right tabular-nums`}>{money2(l.taxPaise)}</span></div>
                 ))}
               </div>
             </div>
@@ -138,7 +141,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
               const canReverse = can("bills.cancel") && open && p.status === "confirmed" && p.amountPaise > 0 && !p.reversalOf && !undone;
               return (
                 <div key={p.id} className="flex flex-col gap-2 border-t border-[#f0ece4] pt-2.5">
-                  <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 flex-col"><span className="text-sm font-[650]">{p.method.toUpperCase()}{p.reversalOf ? tr(" · money taken back") : undone ? tr(" · reversed") : p.status === "pending" ? tr(" · UTR to check") : p.status === "rejected" ? tr(" · rejected") : ""}</span><span className="text-[13px] text-muted">{p.createdAt ? `${fmtDate(p.createdAt)}, ${fmtTime(p.createdAt)}` : ""}{p.utr ? tr(" · UTR {a}", { a: p.utr }) : ""}{p.reason ? ` · ${p.reason}` : ""}</span></div><span className={`font-bold tabular-nums ${undone ? "text-muted line-through" : ""}`}>{formatPaise(p.amountPaise)}</span></div>
+                  <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 flex-col"><span className="text-sm font-[650]">{p.method.toUpperCase()}{p.reversalOf ? tr(" · money taken back") : undone ? tr(" · reversed") : p.status === "pending" ? tr(" · UTR to check") : p.status === "rejected" ? tr(" · rejected") : ""}</span><span className="text-[13px] text-muted">{p.createdAt ? `${fmtDate(p.createdAt)}, ${fmtTime(p.createdAt)}` : ""}{p.utr ? tr(" · UTR {a}", { a: p.utr }) : ""}{p.reason ? ` · ${p.reason}` : ""}</span></div><span className={`font-bold tabular-nums ${undone ? "text-muted line-through" : ""}`}>{(p.method as string) === "udhaar" ? tr("{a} left", { a: formatPaise(Math.max(0, Math.min(p.amountPaise, bal))) }) : formatPaise(p.amountPaise)}</span></div>
                   {p.status === "pending" && open && can("payments.record") && can("payments.confirm") && <button type="button" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-ink underline" onClick={() => setPanel(true)}>{tr("Check this payment")}</button>}
                   {canReverse && reverseId !== p.id && (p.fromAdvance ? <span className="text-[13px] text-muted">{tr("This came from the advance. To undo it, refund the advance on the job.")}</span> : <button type="button" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-bad underline" onClick={() => { setReverseId(p.id); setWhy(""); }}>{tr("Reverse this payment")}</button>)}
                   {reverseId === p.id && (

@@ -1,5 +1,6 @@
 import { mobile10 } from "./phone";
 import { formatPaise } from "./money";
+import { csvBlob, csvCell } from "./exportFiles";
 /** Shared helpers for the money pages (bill numbers, amount in words, CSV). */
 
 /** Financial year label for a date: Apr-Mar, e.g. 9 Dec 2026 -> "26-27". */
@@ -45,13 +46,17 @@ export function amountInWords(paise: number): string {
   return w.charAt(0).toUpperCase() + w.slice(1);
 }
 
+/** The bill is saved, but some parts on it were not in stock: the bill page says so once. */
+export function noteStock(billId: string, names?: string[]) {
+  if (names?.length) sessionStorage.setItem(`bill-stock-${billId}`, names.join(", "));
+}
+
 export function downloadCsv(name: string, rows: Record<string, string | number>[]) {
   if (rows.length === 0) return;
   const cols = Object.keys(rows[0]!);
-  const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-  const csv = [cols.join(","), ...rows.map((r) => cols.map((c) => esc(r[c] ?? "")).join(","))].join("\n");
+  const csv = [cols.join(","), ...rows.map((r) => cols.map((c) => csvCell(r[c] ?? "")).join(","))].join("\n");
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.href = URL.createObjectURL(csvBlob(csv));
   a.download = name; a.click(); URL.revokeObjectURL(a.href);
 }
 

@@ -33,7 +33,7 @@ export function MoneySplit({ text, onChange, total, dueDate, onDue, customer, up
       </div>
       <div role="status" className="flex flex-wrap justify-between gap-3 rounded-xl px-4 py-3 text-[15px]" style={{ background: bal === 0 && !over ? "#e8f7ee" : "#fdf0c8" }}>
         <span>{MONEY_LINE(s, total)}</span>
-        <b style={{ color: bal === 0 && !over ? "#135c32" : "#7a4b05" }}>{over ? tr("More than the bill ({a})", { a: rupees(total) }) : bal === 0 ? tr("= {a}, matches the bill · balance ₹0", { a: rupees(total) }) : tr("{a} still to pay", { a: rupees(bal) })}</b>
+        <b style={{ color: bal === 0 && !over ? "#135c32" : "#7a4b05" }}>{over && total === 0 ? tr("Add the work and its price first") : over ? tr("More than the bill ({a})", { a: rupees(total) }) : bal === 0 ? tr("= {a}, matches the bill · balance ₹0", { a: rupees(total) }) : tr("{a} still to pay", { a: rupees(bal) })}</b>
       </div>
       {s.udhaar > 0 && (
         <div className="flex flex-col gap-3 rounded-xl border border-line p-3.5">

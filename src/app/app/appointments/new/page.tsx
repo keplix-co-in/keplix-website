@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { apiE } from "@/lib/groupE";
+import { apiE, stillOpen } from "@/lib/groupE";
+import { useLeaveWarning } from "@/hooks/useLeaveWarning";
 import { useCan, useMe } from "@/hooks/useMe";
 import { ErrorNote } from "@/components/ui";
 import { ALink, Btn, FIELD_INPUT, FIELD_TEXTAREA, LField, NoAccess, Page, Plate, TitleBlock, btnClass } from "@/components/work";
@@ -76,22 +77,12 @@ export default function NewAppointmentPage() {
   const reset = () => { setCust(null); setVehId(""); setAddingCar(false); setFresh(false); setName(""); setPhone(null); setPlate(null); setMake(""); setModel(""); };
 
   const save = useMutation({
-    // Customer, then car, then booking. Each saved step is kept in state, so pressing Book again never makes a second copy.
+    // Customer, car and booking go in one request: all of it is saved or none of it.
     mutationFn: async () => {
-      let c = cust; let vehicleId = car?.id;
-      if (!c && direct) {
-        const made = await api.addCustomer({ name: name.trim(), phone: phoneVal.replace(/\s/g, "") });
-        c = { id: made.id, name: made.name, phone: made.phone, vehicles: [] };
-        setCust(c);
-      }
-      if (c && direct && carForm && plateVal.trim()) {
-        const v = await api.addVehicle(c.id, { plate: plateVal.trim(), ...(make.trim() ? { make: make.trim() } : {}), ...(model.trim() ? { model: model.trim() } : {}) });
-        c = { ...c, vehicles: [...c.vehicles, v] };
-        setCust(c); setVehId(v.id); setAddingCar(false); vehicleId = v.id;
-      }
+      const c = cust; const vehicleId = car?.id;
       const typed = { name: name.trim(), phone: phoneVal.replace(/\s/g, "") };
       const a = await apiE.bookAppointment({
-        ...(c ? { customerId: c.id } : { customer: typed }), ...(vehicleId ? { vehicleId } : !direct && carForm && plateVal.trim() ? { plate: plateVal.trim() } : {}), serviceNote: service,
+        ...(c ? { customerId: c.id } : { customer: typed }), ...(vehicleId ? { vehicleId } : carForm && plateVal.trim() ? { plate: plateVal.trim(), ...(make.trim() ? { make: make.trim() } : {}), ...(model.trim() ? { model: model.trim() } : {}) } : {}), serviceNote: service,
         startsAt: istLocalToIso(`${day}T${slot}`), kind: pickup ? "pickup_drop" : /periodic|service/i.test(service) ? "periodic" : "drop_in",
         pickupNeeded: pickup, ...(pickup ? { pickupAddress: addr.trim() } : {}), ...(note.trim() ? { customerNote: note.trim() } : {}), sendWhatsapp: wa, remindDayBefore: remind,
       });
@@ -101,11 +92,13 @@ export default function NewAppointmentPage() {
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ["appointments"] }); void qc.invalidateQueries({ queryKey: ["slots"] }); },
     onSettled: () => { void qc.invalidateQueries({ queryKey: ["customers"] }); },
   });
+  useLeaveWarning(!save.isPending && !save.isSuccess && !!(name || phone || plate || make || model || other || addr || note));
   if (!manage) return <Page><NoAccess need={tr("Book appointments")} role={me?.role.name} person={me?.user.name} /></Page>;
 
   const services = names.data?.services ?? [];
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
-  const sl = slots.data?.slots.find((s) => s.time === slot);
+  const times = (slots.data?.slots ?? []).filter((s) => stillOpen(s.startsAt, 30)); // the desk may book a time that began in the last half hour
+  const sl = times.find((s) => s.time === slot);
   const when = slot ? `${dayOf(day, { weekday: "short", day: "numeric", month: "short" })}, ${slot}` : "";
   const submit = () => {
     const missing = !cust && !newCustomer ? tr("Find the customer or add a new one.")
@@ -217,8 +210,9 @@ export default function NewAppointmentPage() {
           {slots.data && !slots.data.open && <p className="m-0 text-sm font-semibold text-bad">{tr("{a}. Pick another day.", { a: slots.data.reason })}</p>}
           <ErrorNote error={slots.error} />
           {slots.isLoading && <p role="status" className="m-0 text-sm text-ink-2">{tr("Loading times…")}</p>}
+          {slots.data?.open && times.length === 0 && <p className="m-0 text-sm text-ink-2">{tr("No free time on this day. Try another day.")}</p>}
           <div role="group" aria-label={tr("Pick a time slot")} className="flex flex-wrap gap-2">
-            {slots.data?.slots.map((s) => <button key={s.time} type="button" aria-pressed={slot === s.time} onClick={() => setSlot(s.time)} className={`flex min-h-12 flex-col items-center justify-center ${pick(slot === s.time)}`}><span className="text-[15px] font-bold">{s.time}</span><span className={`text-xs font-medium ${s.free === 0 ? "text-[#9b1c1c]" : "text-ink-2"}`}>{places(s.free, tr)}</span></button>)}
+            {times.map((s) => <button key={s.time} type="button" aria-pressed={slot === s.time} onClick={() => setSlot(s.time)} className={`flex min-h-12 flex-col items-center justify-center ${pick(slot === s.time)}`}><span className="text-[15px] font-bold">{s.time}</span><span className={`text-xs font-medium ${s.free === 0 ? "text-[#9b1c1c]" : "text-ink-2"}`}>{places(s.free, tr)}</span></button>)}
           </div>
           {sl && sl.free === 0 && <span className="text-sm font-semibold text-[#9b1c1c]">{tr("This time is full. Pick another, or book it anyway as an extra.")}</span>}
         </Card>

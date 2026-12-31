@@ -108,6 +108,8 @@ function JobDesk({ params }: { params: Promise<{ id: string }> }) {
   if (!can(["jobs.view_all", "jobs.view_own"])) return <Page><NoAccess need={tr("See all jobs")} phone={can("jobs.edit") ? tr("Job work is for mechanics and the counter. Ask the owner if you need it. Roles are set in Staff and roles.") : tr("Job cards with prices are for the counter and mechanics. Accounts see bills instead. Roles are set by the owner in Staff and roles.")} /></Page>;
   if (q.isLoading) return <Loading />;
   const j = q.data;
+  // a mechanic opening someone else's job by its address: say so, with a way back
+  if (!j && !can("jobs.view_all") && q.error instanceof ApiError && (q.error.status === 404 || q.error.status === 403)) return <Page><section role="alert" className="flex flex-col items-start gap-3 rounded-2xl border border-line bg-white p-6"><h1 className="m-0 font-heading text-xl font-bold">{tr("This job is not in your list")}</h1><p className="m-0 text-[15px] text-ink-2">{tr("You can open only the jobs given to you. If this should be yours, ask the owner or manager to give it to you.")}</p><ALink href="/app/jobs">{tr("My jobs")}</ALink></section></Page>;
   if (!j) return <ErrorNote error={q.error ?? new Error(tr("Job not found"))} />;
 
   const isMech = !can("jobs.view_all") && can("jobs.view_own");

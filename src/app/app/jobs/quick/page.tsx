@@ -50,7 +50,9 @@ function QuickJob() {
   const utrBad = split.upi > 0 && (!validUtr(utr) || utrUsed);
   const custOk = !!lk.customer || (lk.isNew && name.trim() !== "" && validMobile(phone));
   const carOk = !!lk.vehicle || ((lk.isNew || lk.addCar) && plate.length >= 6);
-  const ready = allowed && custOk && carOk && lines.length > 0 && canClose(total, split) && !problem && !utrBad && !splitBad(text);
+  // typed but never added: it would be missing from the bill
+  const notAdded = item.trim() !== "" || price.trim() !== "";
+  const ready = allowed && !notAdded && custOk && carOk && lines.length > 0 && canClose(total, split) && !problem && !utrBad && !splitBad(text);
   const run = useMutation({
     mutationFn: (useCustomerId?: string) => {
       const [make, ...rest] = makeModel.trim().split(/\s+/);
@@ -114,6 +116,7 @@ function QuickJob() {
               // the stock price is before GST; the price typed here includes it
               setPrice(String(Math.round((s.sellPaise ?? 0) * (regular ? (100 + rate) / 100 : 1)) / 100));
             }} /></div>}
+            {notAdded && !lineErr && <span role="status" className="text-[13px] font-semibold text-[#7a4b05]">{tr("This item is not on the bill yet. Press Add a line, or clear the boxes.")}</span>}
             {lineErr && <span role="alert" className="text-[13px] text-bad">{lineErr}</span>}
             <span className={HINT}>{noStock ? tr("Type an item and a price.") : tr("Type an item and a price, or pick a part from stock so its count goes down.")}</span>
             {staffQ.data && (

@@ -17,7 +17,9 @@ export type FormatKey = (typeof FORMATS)[number]["key"];
 export const xmlEsc = (v: string | number) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // CSV/formula injection: a customer-typed name like =HYPERLINK(...) would run when the CA opens the file in Excel/Sheets.
 // Text starting with = + - @ (or tab/CR) gets a leading apostrophe so it is read as plain text. Real numbers are untouched.
-export const csvCell = (v: string | number | undefined) => { const t = typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v ?? ""); return `"${t.replace(/"/g, '""')}"`; };
+/** A CSV file that Excel opens with Hindi and ₹ intact: Excel reads UTF-8 only when the file starts with this mark. */
+export const csvBlob = (text: string) => new Blob(["\ufeff", text], { type: "text/csv;charset=utf-8" });
+export const csvCell = (v: string | number | undefined) => { const t = typeof v === "string" && /^[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v) ? `'${v}` : String(v ?? ""); return `"${t.replace(/"/g, '""')}"`; };
 const csvBlock = (rows: Row[]) => (rows.length === 0 ? "" : [Object.keys(rows[0]!).map(csvCell).join(","), ...rows.map((r) => Object.keys(rows[0]!).map((c) => csvCell(r[c])).join(","))].join("\n"));
 
 /** One CSV: each item is a titled block, a blank line between them. */

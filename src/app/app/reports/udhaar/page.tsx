@@ -44,7 +44,7 @@ export default function AgeingReport() {
         </TitleBlock>
       </div>
       {q.isLoading && <Loading />}<ErrorNote error={q.error ?? remind.error ?? over.error} />
-      {bulk && <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]"><h2 className="m-0 font-sans text-[17px] font-[650]">{bulk.length === 0 ? tr("No one is over 30 days.") : tr("{a} reminder{b} logged. Open each to send on WhatsApp.", { a: bulk.length, b: bulk.length === 1 ? "" : "s" })}</h2>{bulk.map((c) => <a key={c.customer.id} target="_blank" rel="noreferrer" className="text-sm font-semibold" href={waLink(c.customer.phone, msg(c))}>{c.customer.name} · {formatPaise(c.balancePaise)}</a>)}</section>}
+      {bulk && <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-[18px]"><h2 className="m-0 font-sans text-[17px] font-[650]">{bulk.length === 0 ? tr("No one is over 30 days.") : tr("{a} reminder{b} to send. Open each to send on WhatsApp.", { a: bulk.length, b: bulk.length === 1 ? "" : "s" })}</h2>{bulk.map((c) => <a key={c.customer.id} onClick={() => remind.mutate(c.customer.id)} target="_blank" rel="noreferrer" className="text-sm font-semibold" href={waLink(c.customer.phone, msg(c))}>{c.customer.name} · {formatPaise(c.balancePaise)}</a>)}</section>}
       {d && (
         <div className={TILE_GRID}>
           <Tile label={tr("Total dues")} value={formatPaise(total)} note={rows.length ? (rows.length === 1 ? tr("1 customer") : tr("{a} customers", { a: rows.length })) : tr("No one owes you")} color={rows.length ? "#b42318" : "#15803d"} />

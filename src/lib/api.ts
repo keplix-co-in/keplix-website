@@ -1,3 +1,4 @@
+import { getLang, translate } from "@/lib/i18n";
 import type { CaPack, ExportLogRow, PortalRow } from "@/lib/caPack";
 import type { ExportBill, ExportNote } from "./exportFiles";
 import { getToken, setStaffToken } from "./session";
@@ -89,6 +90,8 @@ export interface Bill {
   /** List only: plate of the job vehicle (null when the bill has no job). */
   vehicle?: { plate: string } | null;
   subtotalPaise: number; taxPaise: number; totalPaise: number; paidPaise: number; balancePaise: number;
+  /** True when credit notes took the whole bill back: nothing was paid and nothing is owed. */
+  credited?: boolean;
   /** Equal split of taxPaise (odd paisa to SGST). Absent on very old payloads: treat as 0. */
   cgstPaise?: number; sgstPaise?: number;
   /** Buyer details saved on counter bills; interstate bills carry IGST instead of CGST + SGST. */
@@ -366,6 +369,11 @@ export async function request<T>(path: string, init: RequestInit & { auth?: bool
   if (res.status === 403 && typeof window !== "undefined" && path !== "/me") window.dispatchEvent(new Event(FORBIDDEN_EVENT));
   if (keyed && res.ok) idemDone(path, init.body);
   if (!res.ok) {
+    // The server is not sure this was meant ("more than the cash in hand. Save it anyway?"): ask, and on yes send the same thing again with confirm.
+    if (data?.error?.code === "CONFIRM_NEEDED" && typeof window !== "undefined") {
+      if (!window.confirm(translate(getLang(), String(data.error.message)))) throw new ApiError("NOT_CONFIRMED", "Nothing was saved.", res.status);
+      return request<T>(path, { ...init, body: JSON.stringify({ ...(typeof init.body === "string" ? JSON.parse(init.body) : {}), confirm: true }) });
+    }
     throw new ApiError(data?.error?.code ?? "error", data?.error?.message ?? res.statusText, res.status, data?.error?.details);
   }
   return data as T;
@@ -422,7 +430,7 @@ export const api = {
   updateLine: (id: string, lineId: string, b: Partial<{ approved: boolean; qty: number; unitPaise: number; name: string; gstRate: number; partId: string | null }>) => request<{ line: JobLine }>(`/jobs/${id}/lines/${lineId}`, { method: "PATCH", body: body(b) }).then((r) => r.line),
   deleteLine: (id: string, lineId: string, reason?: string) => request<null>(`/jobs/${id}/lines/${lineId}`, { method: "DELETE", body: reason ? body({ reason }) : undefined }),
   assign: (id: string, membershipId: string | null) => request<{ job: Job }>(`/jobs/${id}/assign`, { method: "POST", body: body({ membershipId }) }).then((r) => r.job),
-  makeBill: (id: string) => request<{ bill: Bill; created: boolean }>(`/jobs/${id}/bill`, { method: "POST" }),
+  makeBill: (id: string) => request<{ bill: Bill; created: boolean; stockBelowZero?: string[] }>(`/jobs/${id}/bill`, { method: "POST" }),
   /** Tile totals over every bill (the list only carries the latest 100). Money fields depend on the role. */
   billsSummary: () => request<BillsSummary>("/bills-summary"),
   bills: (p: { status?: string; unpaid?: string } = {}) => request<{ bills: BillRow[] }>(`/bills${qs(p)}`).then((r) => r.bills),
@@ -499,7 +507,7 @@ export const api = {
   createExpenseCategory: (name: string) => request<{ category: ExpenseCategory }>("/expense-categories", { method: "POST", body: body({ name }) }).then((r) => r.category),
   expenseRequests: () => request<{ requests: ExpenseRequest[] }>("/expenses/requests").then((r) => r.requests),
   decideExpenseRequest: (id: string, approve: boolean) => request<{ approved: boolean; expense: Expense | null }>(`/expenses/requests/${id}/decide`, { method: "POST", body: body({ approve }) }),
-  createCounterBill: (b: CounterBillInput) => request<{ bill: Bill }>("/bills", { method: "POST", body: body(b) }),
+  createCounterBill: (b: CounterBillInput) => request<{ bill: Bill; stockBelowZero?: string[] }>("/bills", { method: "POST", body: body(b) }),
   creditNotes: (billId?: string) => request<{ notes: CreditNoteDoc[] }>(`/credit-notes${billId ? `?billId=${billId}` : ""}`).then((r) => r.notes),
   createCreditNote: (b: { billId: string; reason: "wrong_amount" | "returned" | "duplicate"; lines: { lineId: string; creditPaise: number }[]; mode: "upi" | "cash" | "udhaar"; utr?: string }) => request<{ note: CreditNoteDoc }>("/credit-notes", { method: "POST", body: body(b) }).then((r) => r.note),
   approveCreditNote: (id: string) => request<{ note: CreditNoteDoc }>(`/credit-notes/${id}/approve`, { method: "POST" }).then((r) => r.note),

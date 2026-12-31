@@ -1,6 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { ApiError } from "@/lib/api";
 import { setLang, useLang, useT } from "@/lib/i18n";
 
 /**
@@ -47,7 +48,7 @@ export function LinkState({ loading, error }: { loading?: boolean; error?: unkno
     <LinkFrame>
       <section role="alert" className={`${card} items-center text-center`}>
         <h1 className="m-0 font-heading text-xl font-bold">{tr("We could not open this link")}</h1>
-        <p className="m-0 text-sm text-ink-2">{/expired|valid|not found/i.test(msg) ? tr(msg) : tr("It may have expired. Please ask the garage to send it again.")}</p>
+        <p className="m-0 text-sm text-ink-2">{/expired|valid|not found/i.test(msg) || (error instanceof ApiError && error.status === 409 && msg) ? tr(msg) : tr("It may have expired. Please ask the garage to send it again.")}</p>
       </section>
     </LinkFrame>
   );

@@ -8,6 +8,7 @@ const MONEY_POSTS = [
   /^\/udhaar\/customers\/[^/?]+\/(pay|opening|write-off)$/, /^\/payments\/[^/?]+\/reverse$/, /^\/cash\/adjustments$/, /^\/cash\/deposits$/,
   /^\/purchases$/, /^\/purchases\/returns$/, /^\/purchases\/[^/?]+\/cancel$/,
   /^\/parts\/[^/?]+\/adjust$/, // a stock correction is a signed change: a double tap must not apply it twice
+  /^\/jobs$/, /^\/appointments$/, // the internet dropping while a job or booking is saved: pressing Save again gets the one already made
   /^\/advances$/, // a staff advance: a double tap must not give the money twice
 ];
 // after this long without a try, the same entry is taken as a new one, not replayed (e.g. the same expense again in the evening)
