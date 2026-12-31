@@ -24,8 +24,8 @@ function SiteFooter({ home, closed }: { home: boolean; closed: boolean }) {
             <div style={{ ...mark, fontSize: 28 }}>KEPLIX</div>
             <p style={{ fontSize: 17, lineHeight: 1.5, marginTop: 10 }}>The Operating System for the Automotive Industry. Digitise. Connect. Transform.</p>
             <p style={{ fontSize: 17, lineHeight: 1.5, marginTop: 10 }}>Write to us about anything, dealerships too.</p>
-            <a className="ft" href={`mailto:${SUPPORT_EMAIL}`} style={{ ...foot, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 4 }}>{SUPPORT_EMAIL}</a>
-            <a className="ft" href={`tel:${COMPANY_PHONE.replace(/ /g, "")}`} style={{ ...foot, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 4 }}>{COMPANY_PHONE}</a>
+            <div><a className="ft" href={`mailto:${SUPPORT_EMAIL}`} style={{ ...foot, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 4 }}>{SUPPORT_EMAIL}</a></div>
+            <div><a className="ft" href={`tel:${COMPANY_PHONE.replace(/ /g, "")}`} style={{ ...foot, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 4 }}>{COMPANY_PHONE}</a></div>
           </div>
           {(closed ? GROUPS.slice(0, 1) : GROUPS).map(([name, links], i) => (
             <div key={name}>
