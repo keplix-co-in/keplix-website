@@ -4,6 +4,35 @@
  */
 const HOST = (u?: string) => { try { return u ? new URL(u).origin : ""; } catch { return ""; } };
 
+/** Car-owner articles and repair price guides, removed on 2026-12-31: the site is only for garages now. Their text is in git before that day. */
+const REMOVED_ARTICLES = [
+  "summer-car-care-check",
+  "when-should-you-change-your-engine-oil",
+  "how-to-choose-a-garage-you-can-actually-trust",
+  "monsoon-car-care-what-actually-matters",
+  "ev-maintenance-what-changes-and-what-doesn-t",
+  "tyre-care-101-pressure-tread-and-rotation",
+  "summer-car-care-checklist",
+  "what-your-car-s-warning-lights-actually-mean",
+  "how-to-read-a-car-service-bill",
+  "car-insurance-claims-in-india-when-to-claim-and-when-to-pay",
+  "buying-a-used-car-the-20-minute-inspection",
+  "brake-warning-signs-you-should-not-ignore",
+  "what-actually-affects-your-car-s-fuel-efficiency",
+  "dealership-or-independent-garage-which-should-you-use",
+];
+const REMOVED_PRICE_GUIDES = [
+  "car-service",
+  "car-ac-repair",
+  "car-battery-replacement",
+  "tyre-replacement-wheel-alignment",
+  "denting-painting",
+  "car-wash-detailing",
+  "breakdown-assistance",
+  "car-accessories-fitting",
+  "brake-repair",
+];
+
 /** Pages that moved for good. */
 export const MOVED = [
   { source: "/faq", destination: "/help" },
@@ -11,7 +40,9 @@ export const MOVED = [
   { source: "/about", destination: "/" },
   { source: "/business", destination: "/" },
   { source: "/beta", destination: "/" },
-  { source: "/blog/summer-car-care-check", destination: "/blog/summer-car-care-checklist" },
+  ...REMOVED_ARTICLES.map((slug) => ({ source: `/blog/${slug}`, destination: "/blog" })),
+  { source: "/services", destination: "/" },
+  ...REMOVED_PRICE_GUIDES.map((slug) => ({ source: `/services/${slug}`, destination: "/" })),
 ];
 
 /** Rules of the old marketplace, which customers of the old apps may still need. */

@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { guideMeta } from "@/components/site/Guide";
 import { LegalPage, Rows } from "@/components/site/Legal";
 import { ADDRESS, COMPANY, PRIVACY_EMAIL, SUPPORT_EMAIL } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Terms of Use", description: "The terms for garages that use KEPLIX: plans, payment by UPI, refunds, your data, and closing your account.", robots: { index: true, follow: true }, alternates: { canonical: "/terms" } };
+export const metadata = guideMeta("/terms", "Terms of Use", "The terms for garages that use KEPLIX: plans, payment by UPI, refunds, your data, and closing your account.");
 
 const support = <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>;
 const privacy = <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>;
