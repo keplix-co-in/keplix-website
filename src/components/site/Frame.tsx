@@ -1,12 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { OPENS_TEXT } from "@/lib/launch";
-import { ADDRESS, CIN, COMPANY, SUPPORT_EMAIL } from "@/lib/site";
+import { ADDRESS, CIN, COMPANY, COMPANY_PHONE, SUPPORT_EMAIL } from "@/lib/site";
 import { siteFonts } from "./fonts";
 import "./site.css";
 
 const GROUPS: [string, [string, string][]][] = [
-  ["On this page", [["/#app", "What is in the app"], ["/#plans", "Prices"], ["/#questions", "Questions"]]],
+  ["On this page", [["/#screens", "See the screens"], ["/#roles", "For your team"], ["/#plans", "Prices"], ["/#questions", "Questions"]]],
   ["Your garage", [["/signup", "Start free"], ["/login", "Owner log in"], ["/login/staff", "Staff log in"], ["/garage-bill-format", "Free bill maker"]]],
   ["Help and rules", [["/help", "Help"], ["/blog", "Guides"], ["/privacy", "Privacy"], ["/terms", "Terms and refunds"]]],
 ];
@@ -22,8 +22,10 @@ function SiteFooter({ home, closed }: { home: boolean; closed: boolean }) {
         <div className="fg">
           <div>
             <div style={{ ...mark, fontSize: 28 }}>KEPLIX</div>
+            <p style={{ fontSize: 17, lineHeight: 1.5, marginTop: 10 }}>The Operating System for the Automotive Industry. Digitise. Connect. Transform.</p>
             <p style={{ fontSize: 17, lineHeight: 1.5, marginTop: 10 }}>Write to us about anything, dealerships too.</p>
             <a className="ft" href={`mailto:${SUPPORT_EMAIL}`} style={{ ...foot, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 4 }}>{SUPPORT_EMAIL}</a>
+            <a className="ft" href={`tel:${COMPANY_PHONE.replace(/ /g, "")}`} style={{ ...foot, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 4 }}>{COMPANY_PHONE}</a>
           </div>
           {(closed ? GROUPS.slice(0, 1) : GROUPS).map(([name, links], i) => (
             <div key={name}>
