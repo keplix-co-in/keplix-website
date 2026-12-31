@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { SHARE_IMAGE, SITE, TRIAL_DAYS } from "@/lib/site";
 import { SiteFrame } from "./Frame";
 
-/** Reading page for articles and price guides: way back, title, one line under it, then the text. */
+/** Reading page for the guides: way back, title, one line under it, then the text. */
 export function GuidePage({ back, title, lead, meta, ld, children }: {
   back?: [string, string]; title: string; lead: string; meta?: ReactNode; ld?: object[]; children: ReactNode;
 }) {
@@ -24,10 +24,10 @@ export function GuidePage({ back, title, lead, meta, ld, children }: {
 
 export const reading = "max-w-[68ch] text-[17px] leading-[1.7] [&_blockquote]:mx-0 [&_blockquote]:my-6 [&_blockquote]:border-0 [&_blockquote]:bg-[#fdecef] [&_blockquote]:px-5 [&_blockquote]:py-4 [&_blockquote_p]:m-0 [&_h2]:mb-0 [&_h2]:mt-10 [&_h2]:font-heading [&_h2]:text-[26px] [&_h2]:font-bold [&_h2]:leading-tight [&_h2]:tracking-[-0.015em] [&_li]:mt-2 [&_p]:mb-0 [&_p]:mt-4 [&_ul]:mb-0 [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:pl-6";
 
-/** The one place these pages speak about the product. Most readers are car owners, so it says who it is for; `owner` is for pages written for garages. */
-export const ForGarages = ({ owner = false }: { owner?: boolean }) => (
+/** The one place these pages speak about the product. */
+export const ForGarages = () => (
   <aside className="mt-12 max-w-[68ch] border-t border-line pt-6 text-[17px] leading-relaxed">
-    {owner ? `KEPLIX keeps every job card, GST bill and customer due on your phone, so nothing is written twice. Free for ${TRIAL_DAYS} days.` : "Do you run a garage? KEPLIX keeps your job cards, GST bills and customer dues on your phone."}{" "}
+    KEPLIX keeps every job card, GST bill and customer due on your phone, so nothing is written twice. Free for {TRIAL_DAYS} days.{" "}
     <Link href="/" className="text-brand underline underline-offset-4">See what it does</Link>
   </aside>
 );

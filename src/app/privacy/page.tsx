@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { guideMeta } from "@/components/site/Guide";
 import { LegalPage, Rows } from "@/components/site/Legal";
 import { ADDRESS, COMPANY, PRIVACY_EMAIL } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Privacy Policy", description: "What KEPLIX keeps about garages, their staff and their customers, why, for how long, and how to see, correct or erase it.", robots: { index: true, follow: true }, alternates: { canonical: "/privacy" } };
+export const metadata = guideMeta("/privacy", "Privacy Policy", "What KEPLIX keeps about garages, their staff and their customers, why, for how long, and how to see, correct or erase it.");
 
 const privacy = <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>;
 

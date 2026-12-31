@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BillMaker } from "@/components/site/BillMaker";
 import { crumbs, ForGarages, guideMeta, GuidePage, reading } from "@/components/site/Guide";
-import { OWNER_POSTS, TOOL_PAGE } from "@/content/guides";
+import { POSTS, TOOL_PAGE } from "@/content/guides";
 import { SITE } from "@/lib/site";
 
 const title = "Free garage bill format for car and bike repair";
@@ -39,9 +39,9 @@ export default function BillFormatPage() {
         <p>Fill in your garage details and press &quot;Print it empty&quot;. You get the same paper with blank lines to fill by pen, which any print shop can turn into a pad.</p>
         <p>This page does the format for you. It is not tax advice, so show your first few bills to your CA.</p>
         <h2>More for garage owners</h2>
-        <ul>{OWNER_POSTS.map((p) => <li key={p.slug}><Link href={`/blog/${p.slug}`} className="text-brand underline underline-offset-4">{p.title}</Link></li>)}</ul>
+        <ul>{POSTS.map((p) => <li key={p.slug}><Link href={`/blog/${p.slug}`} className="text-brand underline underline-offset-4">{p.title}</Link></li>)}</ul>
       </div>
-      <ForGarages owner />
+      <ForGarages />
     </GuidePage>
   );
 }
