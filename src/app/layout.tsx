@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { Providers } from "@/lib/query";
+import { VisitCount } from "@/components/site/VisitCount";
 import { SelectNumbers } from "@/components/SelectNumbers";
 import "./globals.css";
 
@@ -23,7 +24,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${bricolage.variable} ${geist.variable} ${geistMono.variable}`}>
-      <body className="min-h-screen antialiased"><SelectNumbers /><Providers>{children}</Providers></body>
+      <body className="min-h-screen antialiased"><SelectNumbers /><Providers>{children}</Providers><VisitCount /></body>
     </html>
   );
 }
