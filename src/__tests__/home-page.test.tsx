@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EstimateDemo } from "@/components/site/EstimateDemo";
+import { SiteFrame } from "@/components/site/Frame";
 import { Home } from "@/components/site/Home";
 import { Rooms } from "@/components/site/Rooms";
 import { LAPTOP_ONLY, ROOMS } from "@/components/site/screens";
@@ -86,6 +87,12 @@ describe("WhatsApp", () => {
     const { container } = render(<Home />);
     expect(container.querySelector(".b-wa, .fl, [href*='wa.me']")).toBeNull();
     expect(screen.getByRole("link", { name: "Tell Me When It Opens" }).getAttribute("href")).toMatch(/^mailto:/);
+  });
+  it("puts the footer email and phone on separate lines", () => {
+    const { container } = render(<SiteFrame home>{null}</SiteFrame>);
+    const [mail, tel] = ["mailto:", "tel:"].map((k) => container.querySelector(`footer a[href^="${k}"]`)!);
+    expect(mail.parentElement!.children).toHaveLength(1);
+    expect(tel.parentElement!.children).toHaveLength(1);
   });
   it("uses the company number when no other is set", () => {
     vi.stubEnv("NEXT_PUBLIC_WHATSAPP_NUMBER", undefined);
