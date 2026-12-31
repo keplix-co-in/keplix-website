@@ -1,0 +1,69 @@
+name: Test and publish
+
+# A pull request runs the checks only. A push to main (a merged pull request)
+# runs the checks and then publishes keplix.co.in. Failing checks publish nothing.
+# This is the only automatic way to publish: vercel.json keeps Vercel's own git
+# deploys off, because two Vercel projects are linked to this repository and
+# both would build, without waiting for the tests.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Actions are pinned to a commit and the CLI to a version: a tag can be moved.
+env:
+  VERCEL_CLI_VERSION: '65.11.0'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        task:
+          - npm run lint && npx tsc --noEmit
+          - npx vitest run --shard=1/2
+          - npx vitest run --shard=2/2
+          - npm run build
+    env:
+      TZ: Asia/Kolkata
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: ${{ matrix.task }}
+
+  publish:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One publish at a time, so an older one cannot finish after a newer one.
+    concurrency:
+      group: publish-keplix-web
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      # Not secrets. keplix-web holds keplix.co.in; the project named like this
+      # repository (keplix-website) does not.
+      VERCEL_ORG_ID: team_AhZ2KjM777of17HFjXqh7iJi
+      VERCEL_PROJECT_ID: prj_6GtMxYhaDKOBQnXwKJDWEruizi0Z
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - run: npm install --global "vercel@${VERCEL_CLI_VERSION}"
+      # Vercel builds it with the settings saved in the project.
+      - run: vercel deploy --prod --yes --token="$VERCEL_TOKEN"
