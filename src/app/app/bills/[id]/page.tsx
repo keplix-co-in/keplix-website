@@ -34,7 +34,10 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
   const can = useCan(); const qc = useQueryClient(); const { data: me } = useMe();
   const allowed = can("bills.view");
   const q = useQuery({ queryKey: ["bill", id], queryFn: () => api.bill(id), enabled: allowed });
-  const upi = useQuery({ queryKey: ["bill-upi", id], queryFn: () => api.billUpi(id), enabled: allowed && !!me?.garage.upiId && q.data?.status === "issued" && (q.data?.balancePaise ?? 0) > 0, retry: false });
+  // money the customer says is paid but nobody has checked: the QR asks only for the rest, and is not shown when nothing is left
+  const waitingPaise = (q.data?.payments ?? []).filter((p) => p.status === "pending").reduce((s, p) => s + p.amountPaise, 0);
+  const askPaise = (q.data?.balancePaise ?? 0) - waitingPaise;
+  const upi = useQuery({ queryKey: ["bill-upi", id, askPaise], queryFn: () => api.billUpi(id), enabled: allowed && !!me?.garage.upiId && q.data?.status === "issued" && askPaise > 0, retry: false });
   const [reason, setReason] = useState("");
   const [panel, setPanel] = useState(useSearchParams().get("pay") === "1"); // ?pay=1 opens Record payment (from the bills list, udhaar and Today)
   const [reverseId, setReverseId] = useState<string | null>(null); const [why, setWhy] = useState("");
@@ -80,7 +83,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
               </div>
             </div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 border-y border-line py-4">
-              <div className="flex flex-col gap-0.5"><span className="text-xs font-[650] uppercase tracking-[.06em] text-ink-2">{tr("Bill to")}</span><span className="text-base font-semibold">{b.customer ? <Link href={`/app/customers/${b.customer.id}`} className="no-underline">{b.customer.name}</Link> : "—"}</span>{b.buyerName && b.buyerName !== b.customer?.name && <span className="text-sm text-ink-2">{b.buyerName}</span>}{b.gstin && <span className="text-sm text-ink-2">{tr("GSTIN")} <span className="font-mono">{b.gstin}</span></span>}{shownPhone(b.customer?.phone) && <span className="text-sm text-ink-2">{b.customer?.phone}</span>}{state && g?.gstin && <span className="text-sm text-ink-2">{tr("Place of supply: {a} ({b})", { a: state, b: g.gstin.slice(0, 2) })}</span>}</div>
+              <div className="flex flex-col gap-0.5"><span className="text-xs font-[650] uppercase tracking-[.06em] text-ink-2">{tr("Bill to")}</span><span className="text-base font-semibold">{b.customer ? <Link href={`/app/customers/${b.customer.id}`} className="no-underline">{b.buyerName || b.customer.name}</Link> : b.buyerName || "—"}</span>{b.gstin && <span className="text-sm text-ink-2">{tr("GSTIN")} <span className="font-mono">{b.gstin}</span></span>}{shownPhone(b.customer?.phone) && <span className="text-sm text-ink-2">{b.customer?.phone}</span>}{state && g?.gstin && <span className="text-sm text-ink-2">{tr("Place of supply: {a} ({b})", { a: state, b: g.gstin.slice(0, 2) })}</span>}</div>
               {v?.plate && <div className="flex flex-col gap-0.5"><span className="text-xs font-[650] uppercase tracking-[.06em] text-ink-2">{tr("Vehicle")}</span><span className="font-mono text-base font-semibold">{formatPlate(v.plate)}</span><span className="text-sm text-ink-2">{[car, fuelText(v.fuel), v.odometerKm ? `${v.odometerKm.toLocaleString("en-IN")} km` : null].filter(Boolean).join(" · ")}</span></div>}
             </div>
             <div role="table" aria-label={tr("Invoice lines")} className="overflow-x-auto">
@@ -93,7 +96,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
             </div>
             <div className="flex flex-wrap items-start justify-between gap-5">
               <div className="flex min-w-[240px] flex-1 flex-col gap-3.5">
-                {upi.data && (
+                {upi.data && askPaise > 0 && (
                   <div className="flex items-center gap-3.5"><UpiQr uri={upi.data.upiUri} /><div className="flex flex-col gap-0.5"><span className="text-sm font-bold">{tr("Pay by UPI")}</span><span className="text-[13px] text-ink-2">{tr("Scan with any UPI app")}</span>{g?.upiId && <span className="font-mono text-[13px]">{g.upiId}</span>}</div></div>
                 )}
                 <div className="flex flex-col gap-0.5"><span className="text-xs font-[650] uppercase tracking-[.06em] text-ink-2">{tr("Amount in words")}</span><span className="text-sm font-semibold">{amountInWords(b.totalPaise)}</span></div>
@@ -136,6 +139,7 @@ export default function BillPage({ params }: { params: Promise<{ id: string }> }
               return (
                 <div key={p.id} className="flex flex-col gap-2 border-t border-[#f0ece4] pt-2.5">
                   <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 flex-col"><span className="text-sm font-[650]">{p.method.toUpperCase()}{p.reversalOf ? tr(" · money taken back") : undone ? tr(" · reversed") : p.status === "pending" ? tr(" · UTR to check") : p.status === "rejected" ? tr(" · rejected") : ""}</span><span className="text-[13px] text-muted">{p.createdAt ? `${fmtDate(p.createdAt)}, ${fmtTime(p.createdAt)}` : ""}{p.utr ? tr(" · UTR {a}", { a: p.utr }) : ""}{p.reason ? ` · ${p.reason}` : ""}</span></div><span className={`font-bold tabular-nums ${undone ? "text-muted line-through" : ""}`}>{formatPaise(p.amountPaise)}</span></div>
+                  {p.status === "pending" && open && can("payments.record") && can("payments.confirm") && <button type="button" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-ink underline" onClick={() => setPanel(true)}>{tr("Check this payment")}</button>}
                   {canReverse && reverseId !== p.id && (p.fromAdvance ? <span className="text-[13px] text-muted">{tr("This came from the advance. To undo it, refund the advance on the job.")}</span> : <button type="button" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-bad underline" onClick={() => { setReverseId(p.id); setWhy(""); }}>{tr("Reverse this payment")}</button>)}
                   {reverseId === p.id && (
                     <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); reverse.mutate(); }}>

@@ -11,7 +11,7 @@ import { fmtTime } from "@/lib/dates";
 import { Icon, ICON, Plate } from "@/components/marketing/shared";
 
 /** C-Paid: what the customer sees after "I have paid". Waiting until the garage confirms in its bank; never marks paid by itself. */
-function PayDone({ d, confirmed, onFix }: { d: PublicBill; confirmed: boolean; onFix: () => void }) {
+function PayDone({ d, confirmed, whole = true }: { d: PublicBill; confirmed: boolean; whole?: boolean }) {
   const tr = useT();
   const p = confirmed ? d.lastPayment : d.pendingPayment;
   const amount = formatPaise(confirmed ? d.bill.paidPaise : d.pendingPayment?.amountPaise ?? d.bill.balancePaise);
@@ -26,8 +26,8 @@ function PayDone({ d, confirmed, onFix }: { d: PublicBill; confirmed: boolean; o
         {at && <><dt className="text-ink-2">{confirmed ? tr("Confirmed") : tr("Sent")}</dt><dd className="m-0 text-right">{at}</dd></>}
         <dt className="text-ink-2">{tr("Bill")}</dt><dd className="m-0 text-right font-mono">{billNo(d.bill.number, d.bill.issuedAt, d.bill.invoiceNo)}</dd>
         <dt className="text-ink-2">{tr("Status")}</dt><dd className="m-0 text-right"><span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${confirmed ? "bg-[#d8f3e1] text-ok" : "bg-[#fdf0c8] text-[#7a4b05]"}`}>{confirmed ? tr("Paid") : tr("Waiting")}</span></dd></dl>
-      {!confirmed && <><div className="flex flex-col gap-1 border-t border-[#f0ece4] pt-3 text-sm text-ink-2"><span className="font-semibold text-ink">{tr("What happens next")}</span><span>{tr("1. The garage checks its bank for {a} with this UTR.", { a: amount })}</span><span>{tr("2. They tap confirm. You get a WhatsApp message.")}</span><span>{tr("3. This page turns to Paid. Nothing more for you to do.")}</span></div>
-        <button type="button" onClick={onFix} className="cursor-pointer border-0 bg-transparent p-0 text-left text-sm font-semibold text-ink underline">{tr("I typed the wrong UTR. Fix it")}</button></>}
+      {!confirmed && <><div className="flex flex-col gap-1 border-t border-[#f0ece4] pt-3 text-sm text-ink-2"><span className="font-semibold text-ink">{tr("What happens next")}</span><span>{tr("1. The garage checks its bank for {a} with this UTR.", { a: amount })}</span><span>{tr("2. They tap confirm. You get a WhatsApp message.")}</span>{whole && <span>{tr("3. This page turns to Paid. Nothing more for you to do.")}</span>}</div>
+        <span className="text-sm text-ink-2">{tr("Typed the wrong UTR? Do not pay again. Call the garage and tell them the right one.")}</span></>}
       {confirmed && <span className="text-sm text-ink-2">{tr("Your car can be collected once the garage says it is ready.")}</span>}
     </section>
   );
@@ -48,7 +48,7 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
   const tr = useT(); usePrintInEnglish();
   const q = useQuery({ queryKey: ["pay", billId, sig], queryFn: () => api.publicBill(billId, sig), retry: false });
   const [utr, setUtr] = useState(""); const [sent, setSent] = useState(false);
-  const [fix, setFix] = useState(false); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [hi, setHi] = useState(false);
+  const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [hi, setHi] = useState(false);
   const t = (en: string, hindi: string) => (hi ? hindi : en);
 
   if (q.isLoading) return <p className="p-4 text-sm text-muted" aria-live="polite">{tr("Loading your bill…")}</p>;
@@ -63,11 +63,10 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
     e.preventDefault(); setErr("");
     if (!validUtr(utr)) return setErr(tr("UTR is 12 digits"));
     setBusy(true);
-    try { await api.submitUtr(billId, sig, utr); setSent(true); setFix(false); await q.refetch(); } catch (x) { setErr(x instanceof Error ? tr(x.message) : tr("Could not send. Try again.")); } finally { setBusy(false); }
+    try { await api.submitUtr(billId, sig, utr); setSent(true); setUtr(""); await q.refetch(); } catch (x) { setErr(x instanceof Error ? tr(x.message) : tr("Could not send. Try again.")); } finally { setBusy(false); }
   }
   // The whole amount is already reported as paid and waiting for the garage: asking for it again could make the customer pay twice.
   const reported = !paid && (sent || (d.pendingPayment?.amountPaise ?? 0) >= due);
-  const showForm = !sent && (!d.pendingPayment || fix);
   const payAmount = formatPaise(d.upiAmountPaise ?? due);
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col bg-paper text-ink">
@@ -77,9 +76,9 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
         <LangButton />
       </header>
       <main className="flex flex-1 flex-col gap-3.5 p-4">
-        {paid && <PayDone d={d} confirmed onFix={() => {}} />}
+        {paid && <PayDone d={d} confirmed />}
         {b.status === "cancelled" && <div role="status" className="rounded-[14px] bg-[#fde4e1] px-4 py-3.5 font-bold text-bad">{tr("This bill was cancelled by the garage.")}</div>}
-        {!paid && (sent || !!d.pendingPayment) && !fix && b.status !== "cancelled" && <PayDone d={d} confirmed={false} onFix={() => { setFix(true); setSent(false); }} />}
+        {!paid && (sent || !!d.pendingPayment) && b.status !== "cancelled" && <PayDone d={d} confirmed={false} whole={reported} />}
         <section className={card} aria-label={tr("Bill")}>
           <div className="flex items-baseline justify-between gap-2"><span className="text-base font-bold">{b.taxInvoice !== false ? tr("Tax invoice") : b.gstType === "unregistered" ? tr("Bill") : tr("Bill of supply")} <span className="font-mono text-sm">{billNo(b.number, b.issuedAt, b.invoiceNo)}</span></span><span className="text-[13px] text-ink-2">{date}</span></div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -105,17 +104,16 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
           {(d.declined ?? []).length > 0 && <span className="text-[13px] text-muted">{tr("You said no to {a}. Not charged.", { a: d.declined!.join(", ") })}</span>}
           {b.paidPaise > 0 && !paid && <div className="flex justify-between text-sm text-ink-2"><span>{tr("Paid so far")}</span><span className="tabular-nums">{formatPaise(b.paidPaise)}</span></div>}
         </section>
-        {!paid && b.status !== "cancelled" && (!reported || showForm) && (
+        {!paid && b.status !== "cancelled" && !reported && (
           <section className={`${card} gap-3.5`} aria-label={tr("Pay")}>
-            {reported ? null : d.upiUri ? <>
+            {d.upiUri ? <>
               <a href={d.upiUri} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-accent px-[18px] text-base font-semibold text-white no-underline hover:bg-accent-dark">{tr("Pay {a} with any UPI app", { a: payAmount })}</a>
               <div className="flex items-center gap-3.5">
                 <UpiQr uri={d.upiUri} />
                 <div className="flex flex-col gap-1 text-sm text-ink-2"><span className="font-semibold text-ink">{tr("Or scan from another phone")}</span><span>{tr("No fee. Money goes straight to the garage.")}</span></div>
               </div>
             </> : <p className="m-0 rounded-lg bg-[#fdf0c8] p-3 text-sm text-[#7a4b05]">{tr("Online UPI payment is not set up for this garage yet. Please pay at the counter, or pay the garage by UPI directly and enter the UTR below.")}</p>}
-            {showForm && (
-              <form onSubmit={submit} className={`flex flex-col gap-1.5 ${reported ? "" : "border-t border-[#f0ece4] pt-3"}`}>
+              <form onSubmit={submit} className="flex flex-col gap-1.5 border-t border-[#f0ece4] pt-3">
                 <label htmlFor="utr" className="text-sm font-semibold text-ink-2">{tr("Already paid? Enter the 12-digit UTR")}</label>
                 <div className="flex gap-2">
                   <input id="utr" inputMode="numeric" maxLength={12} placeholder="e.g. 412345670281" value={utr} onChange={(e) => setUtr(e.target.value.replace(/\D/g, ""))} aria-invalid={err ? true : undefined}
@@ -125,7 +123,6 @@ export function PayView({ billId, sig }: { billId: string; sig: string }) {
                 {err && <span role="alert" className="text-[13px] font-semibold text-bad">{err}</span>}
                 <details className="text-[13px] text-ink-2"><summary className="cursor-pointer font-semibold">{tr("What happens after I send it?")}</summary><p className="m-0 mt-1">{tr("The garage checks the UTR in their bank app and confirms. This page then shows Paid.")}</p></details>
               </form>
-            )}
           </section>
         )}
         <div className="flex gap-2">

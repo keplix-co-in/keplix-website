@@ -8,6 +8,7 @@ const MONEY_POSTS = [
   /^\/udhaar\/customers\/[^/?]+\/(pay|opening|write-off)$/, /^\/payments\/[^/?]+\/reverse$/, /^\/cash\/adjustments$/, /^\/cash\/deposits$/,
   /^\/purchases$/, /^\/purchases\/returns$/, /^\/purchases\/[^/?]+\/cancel$/,
   /^\/parts\/[^/?]+\/adjust$/, // a stock correction is a signed change: a double tap must not apply it twice
+  /^\/advances$/, // a staff advance: a double tap must not give the money twice
 ];
 // after this long without a try, the same entry is taken as a new one, not replayed (e.g. the same expense again in the evening)
 export const IDEM_TTL_MS = 3 * 60 * 1000;

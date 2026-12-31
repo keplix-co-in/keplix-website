@@ -56,7 +56,7 @@ export const HI_CUSTOMER: Record<string, string> = {
   "1. The garage checks its bank for {a} with this UTR.": "1. गैराज अपने बैंक में इस UTR से {a} देखता है।",
   "2. They tap confirm. You get a WhatsApp message.": "2. वे पुष्टि करते हैं। आपको WhatsApp संदेश मिलता है।",
   "3. This page turns to Paid. Nothing more for you to do.": "3. इस पेज पर भुगतान हुआ दिखेगा। आपको और कुछ नहीं करना है।",
-  "I typed the wrong UTR. Fix it": "मैंने गलत UTR लिखा। ठीक करें",
+  "Typed the wrong UTR? Do not pay again. Call the garage and tell them the right one.": "गलत UTR लिख दिया? दोबारा पैसे न दें। गैराज को कॉल करके सही UTR बताएँ।",
   "Your car can be collected once the garage says it is ready.": "गैराज के तैयार बताने पर आप गाड़ी ले जा सकते हैं।",
   "Loading your bill…": "आपका बिल खुल रहा है…",
   "UTR is 12 digits": "UTR 12 अंकों का होता है",
