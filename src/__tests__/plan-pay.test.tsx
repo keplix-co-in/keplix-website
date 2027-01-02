@@ -7,10 +7,13 @@ import { SERVER_TEXTS } from "@/lib/serverText";
 import { loginLimit, planNow, planTitle } from "@/lib/plans";
 import type { PlanInfo, PlanPaymentRow } from "@/lib/team2";
 
-const api = vi.hoisted(() => ({ plan: vi.fn(), planOrder: vi.fn(), planUtr: vi.fn(), planRefund: vi.fn() }));
+const api = vi.hoisted(() => ({ plan: vi.fn(), planOrder: vi.fn(), planUtr: vi.fn(), planRefund: vi.fn(), planOnline: vi.fn(), planOnlineCheck: vi.fn() }));
+const openPayPage = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/payOnline", async (orig) => ({ ...(await orig<object>()), openPayPage }));
 const who = vi.hoisted(() => ({ role: "owner" }));
 vi.mock("@/lib/team2", async (orig) => ({ ...(await orig<object>()), team2: api }));
 vi.mock("@/hooks/useMe", () => ({ useMe: () => ({ isLoading: false, data: { user: { name: "Test" }, role: { key: who.role, name: who.role, permissions: [] } } }) }));
+import { isPayPage } from "@/lib/payOnline";
 import PlanPage from "@/app/app/settings/plan/page";
 
 const plans = [["starter", "Workshop Starter", 99900], ["business", "Workshop Pro", 249900]].map(([key, name, pricePaise]) => ({ key, name, tag: "", pricePaise, jobs: null, logins: null, modules: [] })) as unknown as PlanInfo["plans"];
@@ -24,7 +27,7 @@ const show = async (p: PlanInfo) => {
 };
 const names = () => screen.queryAllByRole("button").map((b) => b.textContent);
 
-beforeEach(() => { vi.clearAllMocks(); who.role = "owner"; });
+beforeEach(() => { vi.resetAllMocks(); who.role = "owner"; window.history.replaceState(null, "", "/app/settings/plan"); });
 
 describe("paying for a plan", () => {
   it("opens the server's amount, takes only a 12-digit UTR, and sends it", async () => {
@@ -97,6 +100,62 @@ describe("paying for a plan", () => {
     await waitFor(() => expect(api.planRefund).toHaveBeenCalledWith("p1", "Closing the garage"));
   });
   it("is for the owner only", () => { who.role = "manager"; render(<QueryClientProvider client={new QueryClient()}><PlanPage /></QueryClientProvider>); expect(api.plan).not.toHaveBeenCalled(); });
+});
+
+describe("paying online", () => {
+  const online = (o: object = {}) => ({ ready: false, online: true, openOrder: null, gstRate: 18, ...o });
+  const back = (id: string) => window.history.replaceState(null, "", `/app/settings/plan?paid=${id}&razorpay_payment_link_status=paid`);
+
+  it("sends the owner to Razorpay for the plan they chose, even when UPI is also set up", async () => {
+    api.planOnline.mockResolvedValue({ id: "order0001", payUrl: "https://rzp.io/i/abc", state: "open" });
+    await show(info({ pay: online({ ready: true }) }));
+    expect(screen.getByText(/secure page of Razorpay/)).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Choose this plan" })[1]!);
+    await waitFor(() => expect(openPayPage).toHaveBeenCalledWith("https://rzp.io/i/abc"));
+    expect(api.planOnline.mock.calls[0]![0]).toBe("business"); expect(api.planOrder).not.toHaveBeenCalled();
+  });
+  it("never opens any other address", async () => {
+    api.planOnline.mockResolvedValue({ id: "order0001", payUrl: "https://rzp.io.evil.example/i/abc", state: "open" });
+    await show(info({ pay: online() })); fireEvent.click(screen.getAllByRole("button", { name: "Choose this plan" })[0]!);
+    expect(await screen.findByText(/There is a problem with your last payment/)).toBeInTheDocument(); expect(openPayPage).not.toHaveBeenCalled();
+  });
+  it("does not ask for money again when an earlier payment had arrived", async () => {
+    api.planOnline.mockResolvedValue({ id: "order0001", payUrl: null, state: "paid" });
+    await show(info({ pay: online() })); fireEvent.click(screen.getAllByRole("button", { name: "Choose this plan" })[0]!);
+    expect(await screen.findByText("Payment received. Your plan is active.")).toBeInTheDocument(); expect(openPayPage).not.toHaveBeenCalled();
+  });
+  it("asks our server on return, ignores what the address claims, and cleans it", async () => {
+    back("order0001"); api.planOnlineCheck.mockResolvedValue({ state: "closed", payment: null });
+    await show(info({ pay: online({ openOrder: "order0002" }) }));
+    expect(await screen.findByText(/This payment was not completed/)).toBeInTheDocument();
+    expect(api.planOnlineCheck.mock.calls).toEqual([["order0001"]]); expect(window.location.search).toBe("");
+  });
+  it("shows the plan as active after a paid return, and reads the plan again", async () => {
+    back("order0001"); api.planOnlineCheck.mockResolvedValue({ state: "paid", payment: pay() });
+    await show(info({ pay: online() }));
+    expect(await screen.findByText("Payment received. Your plan is active.")).toBeInTheDocument();
+    await waitFor(() => expect(api.plan.mock.calls.length).toBeGreaterThan(1));
+  });
+  it("when the check fails it says not to pay again, and can look again", async () => {
+    back("order0001"); api.planOnlineCheck.mockRejectedValueOnce(new Error("down")).mockResolvedValue({ state: "paid", payment: pay() });
+    await show(info({ pay: online() }));
+    expect(await screen.findByText(/Do not pay again/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    expect(await screen.findByText("Payment received. Your plan is active.")).toBeInTheDocument();
+  });
+  it("finds a payment whose payer never came back, and stays quiet when there was none", async () => {
+    api.planOnlineCheck.mockResolvedValue({ state: "open", payment: null });
+    await show(info({ pay: online({ openOrder: "order0002" }) }));
+    await waitFor(() => expect(api.planOnlineCheck).toHaveBeenCalledWith("order0002"));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+  it("a strange order id in the address is never sent", async () => { back("..%2Fadmin"); await show(info({ pay: online() })); expect(api.planOnlineCheck).not.toHaveBeenCalled(); });
+  it("names the Razorpay payment, and a refused one is not called Not found", async () => {
+    await show(info({ pay: online(), payments: [pay({ method: "online", utr: null, paymentId: "pay_Test1", status: "pending_check" }), pay({ id: "p2", method: "online", utr: null, paymentId: "pay_Test2", status: "rejected" })] }));
+    expect(screen.getByRole("status")).toHaveTextContent("Razorpay pay_Test1"); expect(screen.getByRole("status")).toHaveTextContent("We have received your money");
+    expect(screen.getByText("Not accepted")).toBeInTheDocument(); expect(screen.queryByText("Not found")).toBeNull(); expect(names()).toEqual([]);
+  });
+  it.each([["https://rzp.io/i/a", true], ["https://api.razorpay.com/x", true], ["http://rzp.io/i/a", false], ["https://rzp.io@evil.example/", false], ["https://notrazorpay.com/", false], ["javascript:alert(1)", false], ["", false]])("%s is a pay page: %s", (u, want) => expect(isPayPage(u)).toBe(want));
 });
 
 describe("the plan open right now", () => {

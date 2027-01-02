@@ -2,7 +2,7 @@ import { guideMeta } from "@/components/site/Guide";
 import { LegalPage, Rows } from "@/components/site/Legal";
 import { ADDRESS, COMPANY, PRIVACY_EMAIL, SUPPORT_EMAIL } from "@/lib/site";
 
-export const metadata = guideMeta("/terms", "Terms of Use", "The terms for garages that use KEPLIX: plans, payment by UPI, refunds, your data, and closing your account.");
+export const metadata = guideMeta("/terms", "Terms of Use", "The terms for garages that use KEPLIX: plans, payment, refunds, your data, and closing your account.");
 
 const support = <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>;
 const privacy = <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>;
@@ -21,11 +21,11 @@ export default function Terms() {
       <p>We will tell you at least 30 days before a price goes up. A month you have already paid for keeps its price.</p></>],
     ["Paying for a plan and refunds", <>
       <ul>
-        <li>You pay for a plan in advance, one month at a time, by UPI. We never take money automatically, and a plan does not renew by itself.</li>
-        <li>After paying, you send us the UTR number. We check that the money has arrived and then confirm the plan. If it has not arrived, the plan is not given or is taken back.</li>
+        <li>You pay for a plan in advance, one month at a time, online through our payment partner Razorpay or by UPI. We never take money automatically, and a plan does not renew by itself.</li>
+        <li>The plan starts when your payment has reached us. If you pay us directly by UPI, you send us the UTR number and we check that the money has arrived. If it has not arrived, the plan is not given or is taken back.</li>
         <li>If you ask within 7 days of paying, we refund that payment in full. After 7 days we do not refund part of a month.</li>
         <li>If you paid twice by mistake, we always refund the extra payment.</li>
-        <li>To ask for a refund, write to {support} with the UTR number.</li>
+        <li>To ask for a refund, write to {support} with the payment number shown in Plan and billing.</li>
       </ul></>],
     ["When the trial or a plan ends", <><p>You can still open and download the records you saved. You cannot add new work until you choose a plan. Nothing is deleted because a trial or plan ended.</p></>],
     ["What we ask of you", <><ul>

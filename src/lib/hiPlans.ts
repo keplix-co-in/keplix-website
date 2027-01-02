@@ -109,4 +109,16 @@ export const HI_PLANS: Record<string, string> = {
   "Reference": "रेफ़रेंस",
   "Reason": "वजह",
   "Plan payment": "प्लान पेमेंट",
+  // online payment through Razorpay
+  "Razorpay {a}": "Razorpay {a}",
+  "Razorpay payment": "Razorpay पेमेंट",
+  "Not accepted": "मंज़ूर नहीं हुआ",
+  "We have received your money. We will start your plan after a quick check.": "आपके पैसे हमें मिल गए हैं। थोड़ी जाँच के बाद हम आपका प्लान शुरू कर देंगे।",
+  "You pay on the secure page of Razorpay. The amount there includes 18% GST. Your plan starts as soon as the payment is received, and no money is taken again by itself next month.": "पेमेंट Razorpay के सुरक्षित पेज पर होता है। वहाँ लिखी रकम में 18% GST शामिल है। पेमेंट मिलते ही आपका प्लान शुरू हो जाता है, और अगले महीने पैसे अपने आप नहीं कटते।",
+  "Checking your payment…": "आपका पेमेंट देखा जा रहा है…",
+  "Payment received. Your plan is active.": "पेमेंट मिल गया। आपका प्लान चालू है।",
+  "Your payment has not reached us yet. If money left your account, do not pay again. Wait a few minutes and check again.": "आपका पेमेंट अभी हम तक नहीं पहुँचा है। अगर आपके खाते से पैसे कट गए हैं, तो दोबारा पेमेंट न करें। कुछ मिनट रुककर फिर से देखें।",
+  "This payment was not completed, so no plan was started. You can try again.": "यह पेमेंट पूरा नहीं हुआ, इसलिए कोई प्लान शुरू नहीं हुआ। आप फिर से कोशिश कर सकते हैं।",
+  "We could not check your payment just now. If you have paid, your money is safe. Do not pay again. Check again in a minute.": "हम अभी आपका पेमेंट नहीं देख पाए। अगर आपने पेमेंट कर दिया है, तो आपके पैसे सुरक्षित हैं। दोबारा पेमेंट न करें। एक मिनट बाद फिर से देखें।",
+  "Check again": "फिर से देखें",
 };

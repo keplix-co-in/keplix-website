@@ -46,6 +46,9 @@ export function PlanPayBox({ order, onDone, onClose }: { order: PlanOrder; onDon
   );
 }
 
+/** The number that finds the payment: the UTR for UPI, Razorpay's own for an online payment. */
+export const payRef = (tr: ReturnType<typeof useT>, p: PlanPaymentRow) => (p.method === "online" ? tr("Razorpay {a}", { a: p.paymentId ?? "" }) : tr("UTR {a}", { a: p.utr ?? "" }));
+
 const STATUS: Record<PlanPaymentRow["status"], { label: string; cls: string }> = {
   pending_check: { label: tk("Being checked"), cls: "bg-[#fdf0c8] text-[#7a4b05]" },
   paid: { label: tk("Payment received"), cls: "bg-[#d8f3e1] text-ok" },
@@ -56,11 +59,12 @@ function PaymentRow({ p }: { p: PlanPaymentRow }) {
   const tr = useT(); const qc = useQueryClient();
   const [open, setOpen] = useState(false); const [reason, setReason] = useState("");
   const ask = useMutation({ mutationFn: () => team2.planRefund(p.id, reason.trim()), onSuccess: () => { setOpen(false); void qc.invalidateQueries({ queryKey: ["plan"] }); } });
-  const s = STATUS[p.status];
+  // for an online payment the money did reach us, so "Not found" would be wrong
+  const s = p.status === "rejected" && p.method === "online" ? { ...STATUS.rejected, label: tk("Not accepted") } : STATUS[p.status];
   return (
     <li className="flex flex-col gap-2 border-t border-line-soft py-3 first:border-t-0">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"><b>{tr(PLAN_NAMES[p.plan] ?? p.plan)}</b><span className={`rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${s.cls}`}>{tr(s.label)}</span></div>
-      <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-[13px] text-ink-2"><span>{fmtDate(p.submittedAt)} · {tr("UTR {a}", { a: p.utr })} · {p.ref}</span><span>{tr("{a} with {b} GST", { a: rs(p.amountPaise), b: rs(p.gstPaise) })}</span></div>
+      <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-[13px] text-ink-2"><span>{fmtDate(p.submittedAt)} · {payRef(tr, p)} · {p.ref}</span><span>{tr("{a} with {b} GST", { a: rs(p.amountPaise), b: rs(p.gstPaise) })}</span></div>
       {p.status === "paid" && p.periodFrom && p.periodTo && <span className="text-[13px]">{tr("For {a} to {b}", { a: fmtDate(p.periodFrom), b: fmtDate(p.periodTo) })}</span>}
       {p.status === "rejected" && <span className="text-[13px] text-bad">{p.rejectReason}</span>}
       {p.refundStatus === "asked" && <span className="text-[13px]">{tr("You asked for a refund. We will answer here.")}</span>}
