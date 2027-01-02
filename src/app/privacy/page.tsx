@@ -30,6 +30,7 @@ export default function Privacy() {
       <Rows rows={[
         ["Supabase", "Database and owner sign-in"],
         ["Oracle Cloud", "Runs our server"],
+        ["Razorpay", "Takes the owner's payment for a KEPLIX plan on its own page. We get the payment number, amount and status, never card or bank details"],
         ["Backblaze", "Stores photos"],
         ["Sentry", "Error reports. We remove phone numbers, number plates, emails and link codes first"],
         ["Vercel", "Runs this website. On our public pages it also counts visits: the page, the site you came from, country, and type of phone or browser. It uses no cookies. We do not count visits in the garage app or on links sent to customers"],
